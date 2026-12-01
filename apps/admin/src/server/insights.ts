@@ -194,9 +194,10 @@ const csvCell = (v: unknown) => {
 export async function exportLeadsCsv(actor: Actor, ip: string) {
   if (!can(actor.role, "exportLeads")) throw new Forbidden();
   const leads = await prisma.lead.findMany({ orderBy: { createdAt: "desc" }, include: { convertedReport: { select: { publicRef: true } } } });
-  const header = ["created_at", "name", "email", "phone", "whatsapp_opt_in", "contact_opt_in", "consent_at", "source", "risk_score", "follow_up", "scam_type", "loss_band", "marketing_consent", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid", "fbclid", "landing_page", "converted_report"];
+  // New columns go at the end so existing spreadsheets and imports keep working.
+  const header = ["created_at", "email", "phone", "whatsapp_opt_in", "contact_opt_in", "consent_at", "source", "scam_type", "loss_band", "marketing_consent", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid", "fbclid", "landing_page", "converted_report", "name", "risk_score", "follow_up"];
   const lines = leads.map((l) =>
-    [l.createdAt, l.nameEnc ? decryptText(l.nameEnc, aad.leadName()) : "", decryptText(l.emailEnc, aad.leadEmail()), l.phoneEnc ? decryptText(l.phoneEnc, aad.leadPhone()) : "", l.whatsappOptIn, l.contactOptIn, l.consentAt, l.source, l.riskScore, l.followUp, l.scamType, l.lossBand, l.marketingConsent, l.utmSource, l.utmMedium, l.utmCampaign, l.utmContent, l.utmTerm, l.gclid, l.fbclid, l.landingPage, l.convertedReport?.publicRef]
+    [l.createdAt, decryptText(l.emailEnc, aad.leadEmail()), l.phoneEnc ? decryptText(l.phoneEnc, aad.leadPhone()) : "", l.whatsappOptIn, l.contactOptIn, l.consentAt, l.source, l.scamType, l.lossBand, l.marketingConsent, l.utmSource, l.utmMedium, l.utmCampaign, l.utmContent, l.utmTerm, l.gclid, l.fbclid, l.landingPage, l.convertedReport?.publicRef, l.nameEnc ? decryptText(l.nameEnc, aad.leadName()) : "", l.riskScore, l.followUp]
       .map(csvCell)
       .join(","),
   );
