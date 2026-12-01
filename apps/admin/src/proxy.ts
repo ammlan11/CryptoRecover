@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { buildCsp, generateNonce, securityHeaders } from "@kurotrace/core/headers";
 import { clientIpFromHeaders, isIpAllowed, parseAllowList } from "@kurotrace/core/ip";
+import { hostCookie } from "@kurotrace/core/cookies";
 
 /**
  * Gatekeeper for the admin terminal. Runs before every request, including static
@@ -27,7 +28,7 @@ function notFound(dev: boolean) {
   return res;
 }
 
-const STAFF_COOKIE = "__Host-staff";
+const STAFF_COOKIE = hostCookie("staff");
 const PUBLIC_PATHS = ["/login", "/setup"];
 const STATIC_PREFIXES = ["/_next/static/", "/_next/image", "/brand/", "/icon", "/apple-icon", "/favicon.ico"];
 

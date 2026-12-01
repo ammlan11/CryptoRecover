@@ -5,6 +5,7 @@ import { cache } from "react";
 import { ipHashFor } from "@kurotrace/services/crypto";
 import { clientIp } from "@/lib/request";
 import { createSession, destroySession, resolveSession } from "@/server/sessions";
+import { hostCookie, SECURE_COOKIES } from "@kurotrace/core/cookies";
 
 /**
  * __Host- prefix: the browser only accepts it over HTTPS, for this exact host, path "/".
@@ -12,8 +13,8 @@ import { createSession, destroySession, resolveSession } from "@/server/sessions
  * every state-changing request goes through a server action, which Next.js protects
  * with an Origin check.
  */
-const SESSION_COOKIE = "__Host-sid";
-const CHALLENGE_COOKIE = "__Host-2fa";
+const SESSION_COOKIE = hostCookie("sid");
+const CHALLENGE_COOKIE = hostCookie("2fa");
 
 export const currentSession = cache(async () => resolveSession((await cookies()).get(SESSION_COOKIE)?.value));
 
@@ -31,7 +32,7 @@ export async function requireUser(opts: { allowMissingPhone?: boolean } = {}) {
 export async function signIn(userId: string) {
   const h = await headers();
   const { token, expiresAt } = await createSession(userId, { userAgent: h.get("user-agent"), ipHash: ipHashFor(await clientIp()) });
-  (await cookies()).set(SESSION_COOKIE, token, { httpOnly: true, secure: true, sameSite: "lax", path: "/", expires: expiresAt });
+  (await cookies()).set(SESSION_COOKIE, token, { httpOnly: true, secure: SECURE_COOKIES, sameSite: "lax", path: "/", expires: expiresAt });
 }
 
 export async function signOut() {
@@ -41,7 +42,7 @@ export async function signOut() {
 }
 
 export async function setChallengeCookie(token: string) {
-  (await cookies()).set(CHALLENGE_COOKIE, token, { httpOnly: true, secure: true, sameSite: "strict", path: "/", maxAge: 10 * 60 });
+  (await cookies()).set(CHALLENGE_COOKIE, token, { httpOnly: true, secure: SECURE_COOKIES, sameSite: "strict", path: "/", maxAge: 10 * 60 });
 }
 
 export async function takeChallengeCookie() {
