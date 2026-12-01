@@ -18,7 +18,7 @@ import {
   setIndicatorConfirmedEverywhere,
   setPattern,
 } from "@/server/cases";
-import { setIssueStatus, verifyAuditLog } from "@/server/insights";
+import { LeadNotFound, revealLeadContact, setIssueStatus, setLeadFollowUp, verifyAuditLog } from "@/server/insights";
 import {
   changeStaffPassword,
   completeInvite,
@@ -54,7 +54,7 @@ async function run(fn: () => Promise<void | State>, success?: string): Promise<S
     if (result) return result;
     return success ? { status: "success", message: success } : { status: "idle" };
   } catch (error) {
-    if (error instanceof CaseError || error instanceof Forbidden || error instanceof KeyError) return { status: "error", message: error.message };
+    if (error instanceof CaseError || error instanceof Forbidden || error instanceof KeyError || error instanceof LeadNotFound) return { status: "error", message: error.message };
     if (error instanceof Error && /^(Usernames|That username|You can't|Reset your own|Unsupported|Invalid CIDR)/.test(error.message)) return { status: "error", message: error.message };
     console.error("admin action failed", error instanceof Error ? error.message : error);
     return { status: "error", message: "Something went wrong. Please try again." };
@@ -236,6 +236,22 @@ export async function revealEmailAction(_prev: State, form: FormData): Promise<S
     const email = await revealReporterEmail(staff, ip, caseRef(form));
     return { status: "success", message: email ?? "This report has no account attached." };
   });
+}
+
+const leadId = (f: FormData) => z.string().regex(/^c[a-z0-9]{20,32}$/).parse(f.get("leadId"));
+const followUp = z.enum(["NEW", "CONTACTED", "CONVERTED", "CLOSED"]);
+
+export async function revealLeadContactAction(_prev: State, form: FormData): Promise<State> {
+  const { staff, ip } = await requireStaff("viewLeads");
+  return run(async () => ({ status: "success", message: await revealLeadContact(staff, ip, leadId(form)) }));
+}
+
+export async function leadFollowUpAction(form: FormData) {
+  const { staff, ip } = await requireStaff("viewLeads");
+  const id = leadId(form);
+  await setLeadFollowUp(staff, ip, id, followUp.parse(form.get("followUp")));
+  revalidatePath(`/leads/${id}`);
+  revalidatePath("/leads");
 }
 
 export async function confirmEverywhereAction(form: FormData) {

@@ -7,6 +7,7 @@ import { staffMayOpen } from "@kurotrace/services/malware";
 import { storage } from "@kurotrace/services/storage";
 import { can, Forbidden } from "@/lib/permissions";
 import { staffEvent } from "./staff-auth";
+import { readAnswers } from "@kurotrace/core/campaigns";
 
 type Actor = Pick<Staff, "id" | "role">;
 const MAX_TEXT = 5_000;
@@ -86,11 +87,17 @@ export async function openCase(actor: Actor, ip: string, publicRef: string) {
       notes: { orderBy: { createdAt: "asc" }, include: { staff: { select: { username: true } } } },
       assignedStaff: { select: { id: true, username: true, role: true } },
       user: { select: { id: true, emailVerifiedAt: true, createdAt: true } },
+      lead: { select: { source: true, answersEnc: true, riskScore: true, utmCampaign: true } },
     },
   });
   if (!report) return null;
   await staffEvent(actor.id, ip, "report.viewed", "report", report.id);
-  return report;
+  const { lead, ...rest } = report;
+  // The /check or /study answers the report started from, decrypted for the case view.
+  const origin = lead
+    ? { source: lead.source, riskScore: lead.riskScore, utmCampaign: lead.utmCampaign, answers: lead.answersEnc ? readAnswers(decryptText(lead.answersEnc, aad.leadAnswers())) : null }
+    : null;
+  return { ...rest, origin };
 }
 
 async function caseFor(actor: Actor, publicRef: string) {
