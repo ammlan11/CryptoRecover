@@ -42,7 +42,7 @@ export default function PrivacyPage() {
                 <strong>controller</strong> of the personal information described here, which means we decide how it is used and are responsible for protecting it.
               </p>
               <p>
-                Contact us about privacy at <a href={`mailto:${OPERATOR.email}`}><strong>{OPERATOR.email}</strong></a>, or write to {OPERATOR.name}, {OPERATOR.address}.
+                Contact us about privacy at <a href={`mailto:${OPERATOR.email}`}><strong>{OPERATOR.email}</strong></a>, call {OPERATOR.phone}, or write to {OPERATOR.legalName}, {OPERATOR.address}.
               </p>
             </>
           ),

@@ -12,14 +12,14 @@ export function CampaignFooter({ note }: { note?: string }) {
       <div className="wrap camp-footer-inner">
         <Logo tone="white" height={22} />
         <p>
-          {OPERATOR.address} · <a href={`mailto:${OPERATOR.email}`}>{OPERATOR.email}</a>
+          {OPERATOR.legalName} · {OPERATOR.address} · <a href={`mailto:${OPERATOR.email}`}>{OPERATOR.email}</a> · <a href={OPERATOR.phoneHref}>{OPERATOR.phone}</a>
         </p>
         <p>
           <Link href="/privacy">Privacy Policy</Link> · <Link href="/terms">Terms of Use</Link> · <Link href="/">kurotrace.com</Link>
         </p>
         <p className="camp-footer-fine">
           {note ? `${note} ` : ""}Kuro Trace is a research project, not a recovery service. We never charge, and never ask for money or a seed phrase.
-          Not affiliated with Meta, any police force, regulator or exchange. © {new Date().getFullYear()} {OPERATOR.name}.
+          Not affiliated with Meta, any police force, regulator or exchange. © {new Date().getFullYear()} {OPERATOR.legalName}.
         </p>
       </div>
     </footer>

@@ -103,7 +103,7 @@ export default async function CampaignPage({ params }: { params: Promise<{ slug:
 
       <footer style={{ background: "var(--navy-950)", color: "#9aa6d1", fontSize: 13, padding: "24px 0" }}>
         <div className="wrap" style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 12 }}>
-          <span>© {new Date().getFullYear()} {OPERATOR.name} · {OPERATOR.address}</span>
+          <span>© {new Date().getFullYear()} {OPERATOR.legalName} · {OPERATOR.address} · <a href={OPERATOR.phoneHref} style={{ color: "#c9d1ef" }}>{OPERATOR.phone}</a></span>
           <span style={{ display: "flex", gap: 16 }}>
             <Link href="/privacy" style={{ color: "#c9d1ef" }}>Privacy Policy</Link>
             <Link href="/terms" style={{ color: "#c9d1ef" }}>Terms of Use</Link>
