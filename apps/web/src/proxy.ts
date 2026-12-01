@@ -13,7 +13,7 @@ import { adCspSources, ADS_ENABLED, isAdPage } from "@/lib/ads";
  *    cookie for 30 days, so lead forms can record which campaign brought the visitor.
  * 3. Turns away floods from one address (429) before any page work happens.
  * 4. Allows the Cloudflare bot-check frame when it is configured, and the Meta/Google
- *    ad tags on campaign landing pages (/lp/*) only.
+ *    ad tags on campaign landing pages (/lp/*, /check, /study) only.
  */
 /**
  * Per-address flood limit for page and form requests (static files don't count).

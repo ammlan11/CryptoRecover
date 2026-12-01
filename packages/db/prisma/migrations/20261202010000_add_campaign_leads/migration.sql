@@ -1,0 +1,10 @@
+-- AlterTable
+ALTER TABLE `Lead` ADD COLUMN `answersEnc` MEDIUMTEXT NULL,
+    ADD COLUMN `contactedAt` DATETIME(3) NULL,
+    ADD COLUMN `followUp` ENUM('NEW', 'CONTACTED', 'CONVERTED', 'CLOSED') NOT NULL DEFAULT 'NEW',
+    ADD COLUMN `nameEnc` TEXT NULL,
+    ADD COLUMN `riskScore` TINYINT NULL,
+    MODIFY `source` ENUM('HERO_FORM', 'CAMPAIGN_FORM', 'CHECKER_WATCH', 'NEWSLETTER', 'LP_PROTECT', 'RECOVERY_CHECK', 'SCAM_STUDY') NOT NULL;
+
+-- CreateIndex
+CREATE INDEX `Lead_followUp_createdAt_idx` ON `Lead`(`followUp`, `createdAt`);
