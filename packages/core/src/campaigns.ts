@@ -246,3 +246,22 @@ export function readAnswers(json: string | null | undefined): CampaignAnswers | 
     return null;
   }
 }
+
+/**
+ * A starting description for the full report, built from the campaign answers, so the
+ * person doesn't have to type the same things twice. They can edit it before sending.
+ */
+export function narrativeFromAnswers(a: CampaignAnswers): string {
+  if (a.kind === "study") {
+    const head = `(From my Crypto Scam Study answers) It first reached me by: ${labelOf(STUDY_CHANNELS, a.channel)}. Scheme: ${labelOf(STUDY_SCHEMES, a.scheme)}. First payment: ${labelOf(STUDY_TIMING, a.timing).toLowerCase()}.`;
+    return [head, a.story].filter(Boolean).join("\n\n");
+  }
+  const flags = CHECK_QUESTIONS.filter((q) => a.answers[q.id] === "yes").map((q) => q.short.toLowerCase());
+  const lost = money(a.lostAmount, a.currency);
+  const fee = money(a.feeAmount, a.currency);
+  return [
+    `(From my Recovery Offer Check) A company${a.company ? ` called "${a.company}"` : ""} offered to recover crypto I had lost${lost ? ` (${lost})` : ""}.`,
+    fee ? `They asked me to pay ${fee} first.` : null,
+    flags.length ? `What they did: ${flags.join(", ")}.` : null,
+  ].filter(Boolean).join(" ");
+}

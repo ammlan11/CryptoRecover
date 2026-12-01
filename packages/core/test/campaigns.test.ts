@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AnswerError, describeAnswers, leadColumns, parseCheck, parseStudy, readAnswers, riskOf } from "../src/campaigns";
+import { AnswerError, describeAnswers, leadColumns, narrativeFromAnswers, parseCheck, parseStudy, readAnswers, riskOf } from "../src/campaigns";
 
 const form = (o: Record<string, string>) => (k: string) => o[k] ?? null;
 const allCheck = (a: string) => ({ q_contactedFirst: a, q_upfrontFee: a, q_guaranteed: a, q_authority: a, q_keysOrAccess: a, q_pressure: a });
@@ -50,5 +50,21 @@ describe("Crypto Scam Study", () => {
     expect(readAnswers(JSON.stringify(r))).toEqual(r);
     expect(readAnswers("{not json")).toBeNull();
     expect(readAnswers(JSON.stringify({ kind: "other" }))).toBeNull();
+  });
+});
+
+describe("narrativeFromAnswers", () => {
+  it("summarises a check for the full report", () => {
+    const r = parseCheck(form({ ...allCheck("no"), q_upfrontFee: "yes", company: "x.example", feeAmount: "950", lostAmount: "8000", currency: "USDT" }));
+    const text = narrativeFromAnswers(r);
+    expect(text).toContain('called "x.example"');
+    expect(text).toContain("They asked me to pay 950 USDT first.");
+    expect(text).toContain("upfront fee");
+  });
+  it("keeps the study story", () => {
+    const r = parseStudy(form({ channel: "EMAIL", scheme: "UNSURE", lossRange: "NOT_SAYING", timing: "OVER_1_YEAR", story: "It began with an email." }));
+    const text = narrativeFromAnswers(r);
+    expect(text.startsWith("(From my Crypto Scam Study answers) It first reached me by: Email.")).toBe(true);
+    expect(text.endsWith("\n\nIt began with an email.")).toBe(true);
   });
 });

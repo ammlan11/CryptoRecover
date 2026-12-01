@@ -537,3 +537,10 @@ img, svg { max-width: 100%; }
 .st-why-grid { padding: clamp(40px, 6vw, 64px) 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 28px; }
 .st-why-grid span { font-size: 11px; letter-spacing: .14em; color: var(--cyan-light); }
 .st-why-grid p { margin: 8px 0 0; font-size: 15px; line-height: 1.55; color: var(--on-dark-muted); }
+
+/* User terminal: the /check or /study answers a report started from. */
+.answer-list { margin: 0; display: grid; gap: 8px; font-size: 14px; }
+.answer-list > div { display: flex; justify-content: space-between; gap: 12px; }
+.answer-list dt { color: var(--ink-muted); }
+.answer-list dd { margin: 0; font-weight: 500; text-align: right; overflow-wrap: anywhere; }
+.answer-list dd.flag { color: var(--danger-text); }
