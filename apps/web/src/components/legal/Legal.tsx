@@ -3,8 +3,14 @@ import Link from "next/link";
 /** Who runs Kuro Trace, used on the legal pages. Update here if the details change. */
 export const OPERATOR = {
   name: "Kuro Trace",
+  /** Registered company name, as on Meta Business verification. */
+  legalName: "Kuro Trace Ltd",
+  /** Companies House registration number. */
+  companyNumber: "11858793",
   address: "Flaxhome, 8 Broadway, Duffield, Derbyshire, England, DE56 4BT",
   email: "wesupport@kurotrace.com",
+  phone: "+44 131 399 0293",
+  phoneHref: "tel:+441313990293",
   updated: "16 November 2026",
 };
 

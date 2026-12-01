@@ -2,7 +2,7 @@ import Link from "next/link";
 import { can } from "@/lib/permissions";
 import { EMAIL_KIND, LOSS, SCAM, SOURCE } from "@/lib/labels";
 import { requireStaff } from "@/lib/session";
-import { dashboard, emailStats } from "@/server/insights";
+import { campaignStats, dashboard, emailStats } from "@/server/insights";
 
 export const metadata = { title: "Dashboard" };
 
@@ -24,7 +24,7 @@ function Bars({ rows, labels }: { rows: { key: string; count: number }[]; labels
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
   const { staff } = await requireStaff();
-  const [d, mail] = await Promise.all([dashboard(staff), emailStats(staff)]);
+  const [d, mail, camps] = await Promise.all([dashboard(staff), emailStats(staff), campaignStats(staff)]);
   const { denied } = await searchParams;
   const queue = can(staff.role, "viewQueue");
   const rate = d.leads30 ? Math.round((d.converted30 / d.leads30) * 100) : 0;
@@ -51,6 +51,35 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <Link className="kpi" href="/leads"><div className="label">Leads · {rate}% became reports</div><div className="value">{d.leads30}</div></Link>
         )}
       </div>
+      {camps && (
+        <section className="card" style={{ marginTop: 16 }}>
+          <div className="row" style={{ marginTop: 0 }}>
+            <h2 className="sub" style={{ margin: 0 }}>Campaign pages, last 30 days</h2>
+            <Link href="/leads" className="hint">Leads inbox →</Link>
+          </div>
+          {camps.highRisk > 0 && (
+            <p className="hint" style={{ margin: "8px 0 0" }}>
+              <Link href="/leads?source=RECOVERY_CHECK">{camps.highRisk} Recovery Offer Check{camps.highRisk === 1 ? "" : "s"} scored 4+ red flags</Link>: follow these up first.
+            </p>
+          )}
+          <div className="table-wrap">
+            <table className="camp-table">
+              <thead><tr><th>Page</th><th>Leads</th><th>Left a phone</th><th>Became reports</th></tr></thead>
+              <tbody>
+                {camps.rows.length === 0 && <tr><td colSpan={4} className="hint">No leads in the last 30 days.</td></tr>}
+                {camps.rows.map((r) => (
+                  <tr key={r.source}>
+                    <td><Link href={`/leads?source=${r.source}`}>{SOURCE[r.source] ?? r.source}</Link></td>
+                    <td>{r.leads}</td>
+                    <td>{r.withPhone}</td>
+                    <td>{r.converted} <span className="hint">({r.leads ? Math.round((r.converted / r.leads) * 100) : 0}%)</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
       <div className="two">
         <section className="card"><h2 className="sub">Reports by scam type</h2><Bars rows={d.byType} labels={SCAM} /></section>
         <section className="card"><h2 className="sub">Reported losses</h2><Bars rows={d.byLoss} labels={LOSS} /></section>

@@ -133,3 +133,20 @@ tr:hover td { background: #fafbfe; }
 
 .or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
 .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--card-line); }
+
+/* Leads inbox: source and follow-up filter chips, and the answers list on a lead. */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--card-line); background: #fff; color: var(--ink); font-size: 14px; font-weight: 600; text-decoration: none; }
+.chip span { opacity: .65; font-weight: 500; }
+.chip:hover { border-color: var(--ink); }
+.chip.on { background: var(--navy-900); border-color: var(--navy-900); color: #fff; }
+.chip-small { min-height: 34px; font-size: 13px; padding: 0 12px; }
+.answers { margin: 0; display: grid; border: 1px solid var(--card-line); border-radius: 10px; overflow: hidden; }
+.answers > div { display: grid; grid-template-columns: minmax(140px, 220px) 1fr; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--card-line); font-size: 14px; }
+.answers > div:first-child { border-top: 0; }
+.answers dt { color: var(--muted); }
+.answers dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.answers .flag dd { color: #9a1c12; }
+.answers .long { grid-template-columns: 1fr; }
+.answers .long dd { font-weight: 400; white-space: pre-wrap; line-height: 1.55; }
+.camp-table td, .camp-table th { white-space: nowrap; }

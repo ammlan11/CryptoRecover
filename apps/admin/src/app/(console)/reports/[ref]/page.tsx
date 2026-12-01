@@ -5,7 +5,8 @@ import { evidenceName, messageText, narrativeOf, noteText } from "@kurotrace/ser
 import { staffMayOpen } from "@kurotrace/services/malware";
 import { Form } from "@/components/Form";
 import { can } from "@/lib/permissions";
-import { fmt, fmtDay, LOSS, Pill, SCAM, STATUS } from "@/lib/labels";
+import { fmt, fmtDay, LOSS, Pill, riskLabel, SCAM, SOURCE, STATUS } from "@/lib/labels";
+import { describeAnswers } from "@kurotrace/core/campaigns";
 import { requireStaff } from "@/lib/session";
 import { openCase } from "@/server/cases";
 import { assignAction, indicatorAction, noteAction, patternAction, replyAction, returnAction, revealEmailAction, statusAction } from "../../../actions";
@@ -45,6 +46,13 @@ export default async function CasePage({ params }: { params: Promise<{ ref: stri
             Sent {fmt(report.submittedAt)} · {LOSS[report.lossBand ?? "NOT_GIVEN"]}{report.country ? ` · ${report.country}` : ""}
             {report.publicAlertConsentAt ? " · may appear in public alerts" : " · no public-alert consent"}
           </p>
+          {report.origin && (
+            <p className="hint" style={{ margin: "6px 0 0" }}>
+              Came from <strong>{SOURCE[report.origin.source] ?? report.origin.source}</strong>
+              {report.origin.utmCampaign ? ` · utm_campaign: ${report.origin.utmCampaign}` : ""}
+              {riskLabel(report.origin.riskScore) && <> · <span className={`pill pill-${riskLabel(report.origin.riskScore)!.tone}`}>{riskLabel(report.origin.riskScore)!.text}</span></>}
+            </p>
+          )}
         </div>
         <Pill status={report.status} />
       </div>
@@ -198,6 +206,16 @@ export default async function CasePage({ params }: { params: Promise<{ ref: stri
               <h2 className="sub">Reporter</h2>
               <p className="hint" style={{ marginTop: 0 }}>Account since {fmtDay(report.user?.createdAt)} · email {report.user?.emailVerifiedAt ? "confirmed" : "not confirmed"}</p>
               <Form action={revealEmailAction}>{hidden}<button type="submit" className="btn btn-line btn-small">Show email and phone (logged)</button></Form>
+            </section>
+          )}
+          {report.origin?.answers && (
+            <section className="card">
+              <h2 className="sub">{report.origin.answers.kind === "check" ? "Recovery Offer Check" : "Crypto Scam Study"}</h2>
+              <dl className="answers">
+                {describeAnswers(report.origin.answers).map((r) => (
+                  <div key={r.label} className={r.flag ? "flag" : r.label === "Their story" ? "long" : undefined}><dt>{r.label}</dt><dd>{r.value}</dd></div>
+                ))}
+              </dl>
             </section>
           )}
           <Link href="/reports" className="hint">← Back to queue</Link>

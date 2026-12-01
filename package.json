@@ -10,7 +10,10 @@
     "node": ">=20.18"
   },
   "overrides": {
-    "deepmerge-ts": "^8.0.0"
+    "deepmerge-ts": "^8.0.0",
+    "@prisma/config": {
+      "effect": "3.22.5"
+    }
   },
   "scripts": {
     "dev:web": "npm run dev -w @kurotrace/web",

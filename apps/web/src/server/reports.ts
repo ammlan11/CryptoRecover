@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import { cleanFileName, MAX_EVIDENCE_BYTES, MAX_EVIDENCE_FILES, sniffEvidenceType } from "@kurotrace/core/files";
 import { normalizeIndicator } from "@kurotrace/core/indicators";
+import { narrativeFromAnswers, readAnswers, type CampaignAnswers } from "@kurotrace/core/campaigns";
 import { generatePublicRef } from "@kurotrace/core/tokens";
 import { prisma, type ContactChannel, type IndicatorKind, type LossBand, type Prisma, type ScamType } from "@kurotrace/db";
 import { decryptFile, decryptText, encryptFile, encryptText } from "@kurotrace/services/crypto";
@@ -39,6 +40,15 @@ export async function getUserReport(userId: string, publicRef: string): Promise<
   return prisma.report.findFirst({ where: { publicRef, userId }, include: fullInclude });
 }
 
+/**
+ * The Recovery Offer Check or Scam Study answers the report started from, if any, so the
+ * person can see what they told us. Only ever called for a report the user owns.
+ */
+export async function reportOriginAnswers(reportId: string): Promise<CampaignAnswers | null> {
+  const lead = await prisma.lead.findFirst({ where: { convertedReportId: reportId }, select: { answersEnc: true } });
+  return lead?.answersEnc ? readAnswers(decryptText(lead.answersEnc, aad.leadAnswers())) : null;
+}
+
 async function editableReport(userId: string, publicRef: string) {
   const report = await prisma.report.findFirst({ where: { publicRef, userId }, select: { id: true, status: true, lastStep: true } });
   if (!report) throw new ReportError("Report not found.");
@@ -62,7 +72,10 @@ export async function createDraft(userId: string, scamType: ScamType, leadId?: s
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
       const report = await prisma.report.create({ data: { userId, scamType, publicRef: generatePublicRef() } });
-      if (leadId) await prisma.lead.updateMany({ where: { id: leadId, convertedReportId: null }, data: { convertedReportId: report.id } });
+      if (leadId) {
+        const { count } = await prisma.lead.updateMany({ where: { id: leadId, convertedReportId: null }, data: { convertedReportId: report.id, followUp: "CONVERTED" } });
+        if (count === 1) await prefillFromLead(report.id, leadId);
+      }
       await userEvent(userId, "report.created", "report", report.id);
       return report;
     } catch (error) {
@@ -70,6 +83,18 @@ export async function createDraft(userId: string, scamType: ScamType, leadId?: s
     }
   }
   throw new ReportError("Could not create the report.");
+}
+
+/** Starts the report from the /check or /study answers (description and loss), so nothing is typed twice. */
+async function prefillFromLead(reportId: string, leadId: string) {
+  const lead = await prisma.lead.findUnique({ where: { id: leadId }, select: { answersEnc: true, lossBand: true } });
+  const answers = lead?.answersEnc ? readAnswers(decryptText(lead.answersEnc, aad.leadAnswers())) : null;
+  if (!lead || !answers) return;
+  const narrative = narrativeFromAnswers(answers).slice(0, MAX_NARRATIVE);
+  await prisma.report.update({
+    where: { id: reportId },
+    data: { narrativeEnc: encryptText(narrative, narrativeAad(reportId)), ...(lead.lossBand ? { lossBand: lead.lossBand } : {}) },
+  });
 }
 
 export async function saveWhatHappened(

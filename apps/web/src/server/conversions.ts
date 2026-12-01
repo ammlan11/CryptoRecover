@@ -13,7 +13,7 @@ const sha256 = (v: string) => createHash("sha256").update(v.trim().toLowerCase()
  * event id as the browser pixel, so Meta counts the lead once. Never blocks the form.
  */
 /** `content`: "report", "newsletter" (weekly alert) or "protect" (ad page checklist), to tell them apart in Ads Manager. */
-export async function sendLeadConversion(input: { eventId: string; email: string; phone?: string; fbclid?: string; landing?: string; content?: "report" | "newsletter" | "protect" }) {
+export async function sendLeadConversion(input: { eventId: string; email: string; phone?: string; fbclid?: string; landing?: string; content?: "report" | "newsletter" | "protect" | "recovery_check" | "scam_study" }) {
   const token = process.env.META_CAPI_TOKEN;
   if (!token || !META_PIXEL_ID) return;
   const jar = await cookies();

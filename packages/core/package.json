@@ -17,7 +17,8 @@
     "./files": "./src/files.ts",
     "./turnstile": "./src/turnstile.ts",
     "./malware": "./src/malware.ts",
-    "./threat-lists": "./src/threat-lists.ts"
+    "./threat-lists": "./src/threat-lists.ts",
+    "./campaigns": "./src/campaigns.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

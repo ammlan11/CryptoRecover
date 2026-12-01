@@ -1,5 +1,6 @@
 import "server-only";
-import { prisma, type IssueStatus, type LeadSource, type Staff } from "@kurotrace/db";
+import { prisma, type IssueStatus, type LeadFollowUp, type LeadSource, type Staff } from "@kurotrace/db";
+import { readAnswers } from "@kurotrace/core/campaigns";
 import { verifyAuditChain, type AuditRow } from "@kurotrace/core/audit";
 import { decryptText } from "@kurotrace/services/crypto";
 import { aad, issueText } from "@kurotrace/services/records";
@@ -66,10 +67,14 @@ export async function emailStats(actor: Actor) {
   };
 }
 
-export async function listLeads(actor: Actor, filter: { source?: LeadSource; campaign?: string }) {
+export async function listLeads(actor: Actor, filter: { source?: LeadSource; campaign?: string; followUp?: LeadFollowUp }) {
   if (!can(actor.role, "viewLeads")) throw new Forbidden();
-  return prisma.lead.findMany({
-    where: { ...(filter.source ? { source: filter.source } : {}), ...(filter.campaign ? { utmCampaign: filter.campaign } : {}) },
+  const leads = await prisma.lead.findMany({
+    where: {
+      ...(filter.source ? { source: filter.source } : {}),
+      ...(filter.campaign ? { utmCampaign: filter.campaign } : {}),
+      ...(filter.followUp ? { followUp: filter.followUp } : {}),
+    },
     orderBy: { createdAt: "desc" },
     take: 200,
     select: {
@@ -84,10 +89,98 @@ export async function listLeads(actor: Actor, filter: { source?: LeadSource; cam
       fbclid: true,
       landingPage: true,
       marketingConsent: true,
+      riskScore: true,
+      followUp: true,
+      phoneEnc: true,
       createdAt: true,
       convertedReport: { select: { publicRef: true, status: true } },
     },
   });
+  // Only whether a phone was given leaves this function, never the ciphertext.
+  return leads.map(({ phoneEnc, ...l }) => ({ ...l, hasPhone: Boolean(phoneEnc) }));
+}
+
+/** Lead counts per source (all time), for the filter chips. */
+export async function leadSourceCounts(actor: Actor) {
+  if (!can(actor.role, "viewLeads")) throw new Forbidden();
+  const rows = await prisma.lead.groupBy({ by: ["source"], _count: { _all: true } });
+  return Object.fromEntries(rows.map((r) => [r.source, r._count._all])) as Partial<Record<LeadSource, number>>;
+}
+
+/** Per campaign page over the last 30 days: leads, how many left a phone, how many became reports. */
+export async function campaignStats(actor: Actor) {
+  if (!can(actor.role, "viewLeads")) return null;
+  const since = new Date(Date.now() - 30 * DAY);
+  const where = { createdAt: { gte: since } };
+  const [all, withPhone, converted, highRisk] = await Promise.all([
+    prisma.lead.groupBy({ by: ["source"], where, _count: { _all: true } }),
+    prisma.lead.groupBy({ by: ["source"], where: { ...where, phoneEnc: { not: null } }, _count: { _all: true } }),
+    prisma.lead.groupBy({ by: ["source"], where: { ...where, convertedReportId: { not: null } }, _count: { _all: true } }),
+    prisma.lead.count({ where: { ...where, source: "RECOVERY_CHECK", riskScore: { gte: 4 } } }),
+  ]);
+  const count = (rows: { source: LeadSource; _count: { _all: number } }[], source: LeadSource) => rows.find((r) => r.source === source)?._count._all ?? 0;
+  const sources = [...new Set(all.map((r) => r.source as LeadSource))];
+  return {
+    highRisk,
+    rows: sources
+      .map((source) => ({ source, leads: count(all, source), withPhone: count(withPhone, source), converted: count(converted, source) }))
+      .sort((a, b) => b.leads - a.leads),
+  };
+}
+
+export class LeadNotFound extends Error {}
+
+/** One lead with its answers decrypted. Opening it is recorded in the audit log. */
+export async function leadDetail(actor: Actor, ip: string, id: string) {
+  if (!can(actor.role, "viewLeads")) throw new Forbidden();
+  const lead = await prisma.lead.findUnique({ where: { id }, include: { convertedReport: { select: { publicRef: true, status: true } } } });
+  if (!lead) return null;
+  await staffEvent(actor.id, ip, "lead.viewed", "lead", lead.id);
+  // Email and phone stay encrypted here: they're shown only through revealLeadContact (logged).
+  return {
+    id: lead.id,
+    source: lead.source,
+    createdAt: lead.createdAt,
+    scamType: lead.scamType,
+    lossBand: lead.lossBand,
+    landingPage: lead.landingPage,
+    utmSource: lead.utmSource,
+    utmMedium: lead.utmMedium,
+    utmCampaign: lead.utmCampaign,
+    fbclid: lead.fbclid,
+    gclid: lead.gclid,
+    marketingConsent: lead.marketingConsent,
+    whatsappOptIn: lead.whatsappOptIn,
+    contactOptIn: lead.contactOptIn,
+    consentAt: lead.consentAt,
+    riskScore: lead.riskScore,
+    followUp: lead.followUp,
+    contactedAt: lead.contactedAt,
+    convertedReport: lead.convertedReport,
+    hasPhone: Boolean(lead.phoneEnc),
+    name: lead.nameEnc ? decryptText(lead.nameEnc, aad.leadName()) : null,
+    answers: lead.answersEnc ? readAnswers(decryptText(lead.answersEnc, aad.leadAnswers())) : null,
+  };
+}
+
+/** Shows a lead's email and phone to in-house staff, and records who looked. */
+export async function revealLeadContact(actor: Actor, ip: string, id: string) {
+  if (!can(actor.role, "viewReporterEmail")) throw new Forbidden();
+  const lead = await prisma.lead.findUnique({ where: { id }, select: { id: true, emailEnc: true, phoneEnc: true } });
+  if (!lead) throw new LeadNotFound("Lead not found.");
+  await staffEvent(actor.id, ip, "lead.contact_viewed", "lead", lead.id);
+  const email = decryptText(lead.emailEnc, aad.leadEmail());
+  return lead.phoneEnc ? `${email} · ${decryptText(lead.phoneEnc, aad.leadPhone())}` : email;
+}
+
+export async function setLeadFollowUp(actor: Actor, ip: string, id: string, followUp: LeadFollowUp) {
+  if (!can(actor.role, "viewLeads")) throw new Forbidden();
+  const { count } = await prisma.lead.updateMany({
+    where: { id },
+    data: { followUp, ...(followUp === "CONTACTED" ? { contactedAt: new Date() } : {}) },
+  });
+  if (count !== 1) throw new LeadNotFound("Lead not found.");
+  await staffEvent(actor.id, ip, "lead.follow_up_changed", "lead", id, { followUp });
 }
 
 const csvCell = (v: unknown) => {
@@ -101,9 +194,10 @@ const csvCell = (v: unknown) => {
 export async function exportLeadsCsv(actor: Actor, ip: string) {
   if (!can(actor.role, "exportLeads")) throw new Forbidden();
   const leads = await prisma.lead.findMany({ orderBy: { createdAt: "desc" }, include: { convertedReport: { select: { publicRef: true } } } });
-  const header = ["created_at", "email", "phone", "whatsapp_opt_in", "contact_opt_in", "consent_at", "source", "scam_type", "loss_band", "marketing_consent", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid", "fbclid", "landing_page", "converted_report"];
+  // New columns go at the end so existing spreadsheets and imports keep working.
+  const header = ["created_at", "email", "phone", "whatsapp_opt_in", "contact_opt_in", "consent_at", "source", "scam_type", "loss_band", "marketing_consent", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid", "fbclid", "landing_page", "converted_report", "name", "risk_score", "follow_up"];
   const lines = leads.map((l) =>
-    [l.createdAt, decryptText(l.emailEnc, aad.leadEmail()), l.phoneEnc ? decryptText(l.phoneEnc, aad.leadPhone()) : "", l.whatsappOptIn, l.contactOptIn, l.consentAt, l.source, l.scamType, l.lossBand, l.marketingConsent, l.utmSource, l.utmMedium, l.utmCampaign, l.utmContent, l.utmTerm, l.gclid, l.fbclid, l.landingPage, l.convertedReport?.publicRef]
+    [l.createdAt, decryptText(l.emailEnc, aad.leadEmail()), l.phoneEnc ? decryptText(l.phoneEnc, aad.leadPhone()) : "", l.whatsappOptIn, l.contactOptIn, l.consentAt, l.source, l.scamType, l.lossBand, l.marketingConsent, l.utmSource, l.utmMedium, l.utmCampaign, l.utmContent, l.utmTerm, l.gclid, l.fbclid, l.landingPage, l.convertedReport?.publicRef, l.nameEnc ? decryptText(l.nameEnc, aad.leadName()) : "", l.riskScore, l.followUp]
       .map(csvCell)
       .join(","),
   );

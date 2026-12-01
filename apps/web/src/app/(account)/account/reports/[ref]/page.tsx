@@ -5,7 +5,8 @@ import { ActionForm } from "@/components/account/ActionForm";
 import { StatusPill } from "@/components/account/StatusPill";
 import { formatDate, lossLabel, scamLabel, STATUS_FLOW, STATUS_LABEL } from "@/lib/labels";
 import { requireUser } from "@/lib/session";
-import { evidenceName, getUserReport, markStaffMessagesRead, MAX_MESSAGE, messageText, narrativeOf } from "@/server/reports";
+import { evidenceName, getUserReport, markStaffMessagesRead, MAX_MESSAGE, messageText, narrativeOf, reportOriginAnswers } from "@/server/reports";
+import { describeAnswers, riskOf } from "@kurotrace/core/campaigns";
 import { deleteReportAction, sendMessageAction } from "../../actions";
 
 export const metadata: Metadata = { title: "Report" };
@@ -17,6 +18,7 @@ export default async function ReportDetailPage({ params, searchParams }: { param
   if (!report) notFound();
   if (report.status === "DRAFT") redirect(`/account/reports/${ref}/edit`);
   await markStaffMessagesRead(report.id);
+  const origin = await reportOriginAnswers(report.id);
   const { sent } = await searchParams;
   const narrative = narrativeOf(report);
   const currentIndex = report.status === "INFO_NEEDED" ? 1 : STATUS_FLOW.indexOf(report.status as (typeof STATUS_FLOW)[number]);
@@ -71,6 +73,21 @@ export default async function ReportDetailPage({ params, searchParams }: { param
         </section>
 
         <aside className="detail-side">
+          {origin && (
+            <div className="panel">
+              <h2 className="section-title" style={{ marginTop: 0 }}>
+                {origin.kind === "check" ? "Your Recovery Offer Check" : "Your Scam Study answers"}
+              </h2>
+              {origin.kind === "check" && (
+                <p className="fine" style={{ margin: "0 0 10px" }}>{origin.score} of 6 red flags · {riskOf(origin.score).label}</p>
+              )}
+              <dl className="answer-list">
+                {describeAnswers(origin).filter((r) => r.label !== "Their story").map((r) => (
+                  <div key={r.label}><dt>{r.label}</dt><dd className={r.flag ? "flag" : undefined}>{r.value}</dd></div>
+                ))}
+              </dl>
+            </div>
+          )}
           <div className="panel">
             <h2 className="section-title" style={{ marginTop: 0 }}>What you told us</h2>
             <p style={{ whiteSpace: "pre-line", lineHeight: 1.6, color: "var(--ink-muted)", margin: 0 }}>{narrative || "No description."}</p>

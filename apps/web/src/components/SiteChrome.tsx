@@ -3,6 +3,7 @@ import { SCAMS } from "@/content/scams";
 import { Logo } from "./Logo";
 import { MobileMenu } from "./MobileMenu";
 import { ReportLink } from "@/components/ReportLink";
+import { OPERATOR } from "@/components/legal/Legal";
 
 export function NoticeBar() {
   return (
@@ -46,7 +47,9 @@ export function SiteFooter() {
           <p className="muted" style={{ fontSize: 14, lineHeight: 1.6, margin: "12px 0 0" }}>
             Crypto scam research.
             <br />
-            Flaxhome, 8 Broadway, Duffield, Derbyshire, England, DE56 4BT.
+            {OPERATOR.legalName}, company no. {OPERATOR.companyNumber} · {OPERATOR.address}.
+            <br />
+            <a href={`mailto:${OPERATOR.email}`}>{OPERATOR.email}</a> · <a href={OPERATOR.phoneHref}>{OPERATOR.phone}</a>
           </p>
         </div>
         <nav className="footer-col" aria-label="Popular topics">

@@ -1,5 +1,5 @@
 /**
- * Ad measurement (Meta Pixel, Google tag) — on campaign landing pages (/lp/*) only,
+ * Ad measurement (Meta Pixel, Google tag) — on campaign landing pages (/lp/*, /check, /study) only,
  * never on report, account or other pages, and only after the visitor agrees.
  * IDs are public by nature and inlined at build time.
  */
@@ -14,8 +14,11 @@ export const ADS_ENABLED = Boolean(META_PIXEL_ID || GOOGLE_TAG_ID);
 export const CONSENT_COOKIE = "kt_ads";
 export const LEAD_EVENT = "kurotrace:lead";
 
+/** Campaign pages that live outside /lp/ (short URLs for ads). */
+const CAMPAIGN_PATHS = new Set(["/check", "/study"]);
+
 export function isAdPage(pathname: string) {
-  return pathname.startsWith("/lp/");
+  return pathname.startsWith("/lp/") || CAMPAIGN_PATHS.has(pathname.replace(/\/$/, ""));
 }
 
 /** Extra CSP sources for the ad tags, added on landing pages only. */

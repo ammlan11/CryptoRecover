@@ -232,9 +232,14 @@ export async function disableTwoStep(userId: string, password: string): Promise<
 // ─── Continue-report link (from the hero and campaign forms) ────
 
 /** Emails a lead a link to create their account and finish the report. */
-export async function sendContinueReportLink(email: string, leadId: string) {
+/** A one-time link that creates the account (or signs in) and opens the report started from this lead. */
+export async function continueReportUrl(email: string, leadId: string) {
   const token = await issueEmailToken(emailHashFor(email, USER_EMAIL_CONTEXT), "CONTINUE_REPORT", leadId);
-  await sendEmail({ to: email, ...templates.continueReport(`${siteUrl}/continue?token=${token}`) });
+  return `${siteUrl}/continue?token=${token}`;
+}
+
+export async function sendContinueReportLink(email: string, leadId: string) {
+  await sendEmail({ to: email, ...templates.continueReport(await continueReportUrl(email, leadId)) });
 }
 
 export async function inspectContinueLink(token: string) {

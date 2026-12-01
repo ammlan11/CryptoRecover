@@ -203,6 +203,41 @@ export const templates = {
         after: ["The link works for 7 days. Your report is encrypted and never published with your name."],
       },
     ),
+  /** /check: the written result of the Recovery Offer Check, plus the link to report it in full. */
+  recoveryCheckSummary: (input: { score: number; level: string; advice: string; flags: string[]; company: string | null; link: string }) =>
+    mail(
+      "recoveryCheckSummary",
+      `Your Recovery Offer Check: ${input.score} of 6 red flags`,
+      `Here is the result of your Recovery Offer Check${input.company ? ` for "${input.company}"` : ""}.\n\nResult: ${input.level} (${input.score} of 6 red flags)\n${input.advice}\n${input.flags.length ? `\nThe red flags you saw:\n${input.flags.map((f) => `- ${f}`).join("\n")}\n` : ""}\nPlease don't send any more money while you decide. A real recovery never starts with a fee.\n\nWhere to go instead: your local police (in the UAE, the Dubai Police eCrime platform at ecrime.ae), and the bank or exchange you paid from.\n\nHelp us warn others: report the company and the original scam to our research team. It takes about 5 minutes:\n\n${input.link}\n\nThe link works for 7 days.`,
+      {
+        preheader: `${input.level}: ${input.score} of 6 red flags.`,
+        heading: `${input.score} of 6 red flags: ${input.level.toLowerCase()}`,
+        intro: [input.advice, "Please don't send any more money while you decide. A real recovery never starts with a fee."],
+        lists: input.flags.length ? [{ title: "The red flags you saw:", items: input.flags }] : [],
+        button: { label: "Report this company", url: input.link },
+        after: [
+          "Where to go instead: your local police (in the UAE, the Dubai Police eCrime platform at ecrime.ae), and the bank or exchange you paid from.",
+          "The report link works for 7 days and takes about 5 minutes. It's encrypted and never published with your name.",
+        ],
+      },
+    ),
+  /** /study: thank-you for joining the study, with the link to turn the answers into a full report. */
+  studyThanks: (link: string) =>
+    mail(
+      "studyThanks",
+      "Thank you: your story is part of the Kuro Trace study",
+      `Thank you for adding your story to the Kuro Trace Crypto Scam Study. Our research team reads every answer, and we'll email you the findings when they're published.\n\nWant investigators to look at your case too? Turn your answers into a full report (your answers are already filled in). It takes a few minutes:\n\n${link}\n\nThe link works for 7 days. Also report it to your local police and the bank or exchange you paid from.`,
+      {
+        preheader: "We'll email you the findings when they're published.",
+        heading: "Your story is part of the study",
+        intro: [
+          "Thank you for adding your story to the Kuro Trace Crypto Scam Study. Our research team reads every answer, and we'll email you the findings when they're published.",
+          "Want investigators to look at your case too? Turn your answers into a full report. It takes a few minutes.",
+        ],
+        button: { label: "Turn it into a full report", url: link },
+        after: ["The link works for 7 days. Also report it to your local police and the bank or exchange you paid from."],
+      },
+    ),
   /** "Keep me protected" on the ad landing pages: the free checklist they asked for. */
   protectChecklist: (whatsapp: boolean) =>
     mail(

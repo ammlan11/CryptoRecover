@@ -33,7 +33,33 @@ export const SOURCE: Record<string, string> = {
   CHECKER_WATCH: "Checker watch-list",
   NEWSLETTER: "Weekly alert",
   LP_PROTECT: "Keep me protected (ad page)",
+  RECOVERY_CHECK: "Recovery Offer Check (/check)",
+  SCAM_STUDY: "Crypto Scam Study (/study)",
 };
+
+/** Short names for the source filter chips. */
+export const SOURCE_SHORT: Record<string, string> = {
+  RECOVERY_CHECK: "Recovery Check",
+  SCAM_STUDY: "Scam Study",
+  HERO_FORM: "Home page form",
+  CAMPAIGN_FORM: "Ad landing page",
+  LP_PROTECT: "Keep me protected",
+  NEWSLETTER: "Weekly alert",
+  CHECKER_WATCH: "Checker watch-list",
+};
+
+export const FOLLOW_UP: Record<string, { label: string; tone: string }> = {
+  NEW: { label: "New", tone: "info" },
+  CONTACTED: { label: "Contacted", tone: "cyan" },
+  CONVERTED: { label: "Became a report", tone: "ok" },
+  CLOSED: { label: "Closed", tone: "neutral" },
+};
+
+/** "5 of 6 red flags" with a tone that matches the public result. */
+export function riskLabel(score: number | null | undefined) {
+  if (score == null) return null;
+  return { text: `${score} of 6 red flags`, tone: score >= 4 ? "danger" : score >= 2 ? "warn" : "ok" };
+}
 
 export const fmt = (d: Date | null | undefined) =>
   d ? d.toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) + " UTC" : "—";
@@ -50,6 +76,8 @@ export const EMAIL_KIND: Record<string, string> = {
   alreadyRegistered: "Already registered",
   resetPassword: "Password reset",
   continueReport: "Finish-your-report link",
+  recoveryCheckSummary: "Recovery Offer Check summary",
+  studyThanks: "Scam Study thank-you",
   reminderContinue: "Reminder: report waiting",
   reminderDraft: "Reminder: draft not sent",
   passwordChanged: "Password changed",

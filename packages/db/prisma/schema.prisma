@@ -376,6 +376,11 @@ model Lead {
   whatsappOptIn    Boolean    @default(false) // asked for scam alerts on WhatsApp
   contactOptIn     Boolean    @default(false) // research team may contact them about their report
   consentAt        DateTime? // when they last gave any of the consents above
+  nameEnc          String?    @db.Text // optional name, encrypted
+  answersEnc       String?    @db.MediumText // encrypted JSON: the /check or /study answers
+  riskScore        Int?       @db.TinyInt // /check only: how many of the 6 red flags were answered "yes"
+  followUp         LeadFollowUp @default(NEW)
+  contactedAt      DateTime?
   convertedReportId String?   @unique
   remindersSent    Int        @default(0) // "finish your report" reminders sent (max 2)
   lastReminderAt   DateTime?
@@ -386,6 +391,7 @@ model Lead {
   @@index([source, createdAt])
   @@index([emailHash])
   @@index([utmCampaign])
+  @@index([followUp, createdAt])
 }
 
 enum LeadSource {
@@ -394,6 +400,16 @@ enum LeadSource {
   CHECKER_WATCH
   NEWSLETTER
   LP_PROTECT // "Keep me protected" on the ad landing pages
+  RECOVERY_CHECK // /check: the 6-question Recovery Offer Check
+  SCAM_STUDY // /study: the Crypto Scam Study survey
+}
+
+/// Where the research team is with following up a lead.
+enum LeadFollowUp {
+  NEW
+  CONTACTED
+  CONVERTED
+  CLOSED
 }
 
 // ─── Staff (admin terminal) ────────────────────────────────────
