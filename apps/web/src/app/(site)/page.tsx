@@ -1,33 +1,31 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
-import { HeroOrb, SmallOrb } from "@/components/Orb";
 import { Checker } from "@/components/forms/Checker";
 import { NewsletterForm } from "@/components/forms/NewsletterForm";
 import { StartReportForm } from "@/components/forms/StartReportForm";
-import { SCAMS } from "@/content/scams";
 import { FocusStartForm, ReportLink } from "@/components/ReportLink";
+import { SCAMS } from "@/content/scams";
+import { visitorCountry } from "@/lib/visitor-country";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 const FAQ = [
   {
     q: "How do I report a crypto scam?",
-    a: "Share what happened using the form at the top of this page. It takes about 5 minutes. Also report it to your local police and to the exchange or bank you paid from. In the UAE, report it to Dubai Police through the eCrime platform at ecrime.ae or the Dubai Police app.",
-  },
-  {
-    q: "I'm in the UAE. Where do I report it officially?",
-    a: "Report it to Dubai Police through the eCrime platform (ecrime.ae) or the Dubai Police app; in other emirates, contact your local police. Call your bank or exchange straight away so they can try to stop or flag the transfer, and keep screenshots of every chat and payment. Then share it with us too, so we can warn others.",
-    link: { href: "https://www.ecrime.ae", label: "Open the Dubai Police eCrime platform" },
+    a: "Use the form at the top of this page: pick the type of scam, then give your email and mobile. We email you a secure link to finish the report, which takes about 5 minutes. Also report it to your local police and to the exchange or bank you paid from.",
   },
   { q: "Can you get my money back?", a: "No. Kuro Trace is a research project, not a recovery service. Be wary of anyone who offers to recover crypto for a fee." },
-  { q: "Why should I report it?", a: "Your report shows how the scam works and links the wallets and sites behind it, so we can warn others sooner." },
-  {
-    q: "How can I check if a crypto website is a scam?",
-    a: "Paste it into our free checker, look the platform up on your financial regulator's register, and watch for the seven warning signs.",
-  },
+  { q: "Why do you ask for my email and phone number?", a: "So our research team can confirm details with you and send your reference number. We contact you only if we have a question, and we never publish or sell them." },
+  { q: "Why do you ask how much I lost?", a: "Amounts, dates and payment methods help investigators link reports to the same network and see how big each scheme is." },
   { q: "Who can see my report?", a: "Our in-house team and the private investigation team. We never publish your name." },
   { q: "Does it cost anything?", a: "No, and we will never ask you for money." },
+  {
+    q: "I'm in the UAE. Where do I report it officially?",
+    a: "Report it to Dubai Police through the eCrime platform (ecrime.ae) or the Dubai Police app; in other emirates, contact your local police. Call your bank or exchange straight away, keep screenshots of every chat and payment, and share it with us too.",
+    link: { href: "https://www.ecrime.ae", label: "Open the Dubai Police eCrime platform" },
+  },
+  { q: "How can I check if a crypto website is a scam?", a: "Paste it into our free checker, look the platform up on your financial regulator's register, and watch for the seven warning signs." },
 ];
 
 const SIGNS = [
@@ -40,7 +38,34 @@ const SIGNS = [
   "Anyone wants your seed phrase",
 ];
 
-export default function HomePage() {
+const PATTERNS = ["Pig butchering", "Fake trading apps", "Telegram & WhatsApp brokers", "Fake recovery services", "Wallet drainers", "Impersonation"];
+
+const PROBLEM = [
+  ["Victims are re-targeted", "Lists of people who lost money circulate between scam groups. Within weeks, “recovery experts” start making contact."],
+  ["They look official", "Polished websites, fake case numbers, borrowed police badges and blockchain “trace reports” built to earn trust."],
+  ["Then comes the fee", "A “release tax”, a “gas fee”, a “legal deposit”. Pay once and there is always one more fee before the money appears."],
+];
+
+const STEPS = [
+  ["Share", "The platform, how they contacted you, what they asked for and what you lost."],
+  ["Check", "Our research team reads every report and contacts you only if needed."],
+  ["Link", "Wallets, websites and scripts are matched across reports."],
+  ["Investigate", "Private investigators classify the scam and the network behind it."],
+  ["Warn", "Confirmed patterns become public alerts. Your name is never published."],
+];
+
+const WHO = [
+  ["People who were scammed", "It's never their fault. Report safely and learn what to do next.", "M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"],
+  ["Family and friends", "Reporting for a parent, partner or friend? That helps too.", "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M17 11a2.5 2.5 0 1 0 0-5M15 14.5c3 0 6 2 6 5.5"],
+  ["Anyone about to send money", "Check the wallet or website first, and know the warning signs.", "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"],
+];
+
+const Tick = ({ color = "#3fd0e6" }: { color?: string }) => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg>
+);
+
+export default async function HomePage() {
+  const country = (await visitorCountry()) || "AE";
   return (
     <>
       <JsonLd
@@ -51,182 +76,171 @@ export default function HomePage() {
         }}
       />
 
-      <section id="report" className="wrap hero">
-        <div className="hero-copy">
-          <div className="eyebrow">Crypto scam research · Free and confidential</div>
-          <h1>Report a crypto scam. Help expose the pattern behind it.</h1>
-          <p className="hero-sub">
-            Tell us how the scam reached you. Private investigators study every report to work out how it operates, and we publish
-            warnings so fewer people fall for it. Never shown with your name.
-          </p>
-          <p className="hero-care">No one who&rsquo;s been scammed should feel alone. It&rsquo;s never their fault.</p>
-          <StartReportForm variant="hero" />
-          <FocusStartForm />
-          <div className="hero-alt" aria-label="Not been scammed? Stay a step ahead">
-            <div className="hero-alt-title">Not been scammed? Stay a step ahead.</div>
-            <div className="hero-alt-sub">Get the weekly scam alert: new fake platforms and the scripts scammers use, in one short email.</div>
-            <NewsletterForm id="hero-alert-email" compact />
-            <a href="#check" className="btn btn-line-w btn-sm hero-alt-check">Check a website or wallet →</a>
-          </div>
-          <div className="hero-more">
-            <span className="hero-more-label">Want to set up your account first?</span>
-            <Link href="/signup" className="btn btn-line-w btn-sm">Create a free account</Link>
-          </div>
-        </div>
-        <div className="hero-art">
-          <HeroOrb />
-        </div>
-      </section>
-
-      <section className="wrap" style={{ paddingBottom: 56 }} aria-label="Why people trust Kuro Trace">
-        <div className="trust">
-          <div><div className="eyebrow">Cost</div><div className="trust-value">Free, always</div></div>
-          <div><div className="eyebrow">Privacy</div><div className="trust-value">Encrypted, never published</div></div>
-          <div><div className="eyebrow">Research</div><div className="trust-value">Private investigators</div></div>
-          <div><div className="eyebrow">Reach</div><div className="trust-value">Reports from any country</div></div>
-        </div>
-        {/* <div className="logos">
-          <span className="mono" style={{ fontSize: 11.5 }}>As seen in</span>
-          <span className="logo-slot">[Press logo]</span>
-          <span className="logo-slot">[Press logo]</span>
-          <span className="logo-slot">[Partner logo]</span>
-        </div> */}
-      </section>
-
-      <section id="check" className="wrap" style={{ paddingBottom: 88 }}>
-        <div className="checker">
-          <div className="checker-intro">
-            <div className="eyebrow">Free crypto scam checker</div>
-            <h2 className="h2" style={{ fontSize: "clamp(28px, 3vw, 40px)" }}>Check a wallet or website before you send</h2>
-            <p className="muted" style={{ lineHeight: 1.6, margin: "12px 0 0" }}>
-              See whether a crypto wallet, website or Telegram handle has been reported and confirmed by our investigators.
+      {/* HERO + FORM */}
+      <section id="report" className="hm-hero">
+        <svg className="hm-globe" viewBox="0 0 700 700" aria-hidden="true">
+          <defs><radialGradient id="hm-g" cx="50%" cy="50%" r="50%"><stop offset="0%" stopColor="#0c1a52" /><stop offset="100%" stopColor="#020b33" /></radialGradient></defs>
+          <circle cx="350" cy="350" r="300" fill="url(#hm-g)" />
+          <g fill="none" stroke="#23306a"><ellipse cx="350" cy="350" rx="300" ry="110" /><ellipse cx="350" cy="350" rx="300" ry="210" /><ellipse cx="350" cy="350" rx="110" ry="300" /><ellipse cx="350" cy="350" rx="210" ry="300" /><line x1="50" y1="350" x2="650" y2="350" /><line x1="350" y1="50" x2="350" y2="650" /></g>
+          <g stroke="#3fd0e6" strokeWidth="1.5" fill="none" opacity=".85"><path d="M170 250 Q260 180 360 230 T540 300" /><path d="M360 230 Q400 340 470 430" /><path d="M210 420 Q300 380 360 230" /></g>
+          <g fill="#7fe2f0"><circle cx="170" cy="250" r="6" /><circle cx="360" cy="230" r="8" /><circle cx="540" cy="300" r="6" /><circle cx="470" cy="430" r="7" /><circle cx="210" cy="420" r="5" /></g>
+        </svg>
+        <div className="hm-wrap hm-hero-grid">
+          <div className="hm-hero-copy">
+            <span className="hm-pill">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20" /></svg>
+              CRYPTO SCAM RESEARCH · FREE AND CONFIDENTIAL
+            </span>
+            <h1>Report a crypto scam. <span>Help expose the pattern behind it.</span></h1>
+            <p className="hm-lead">
+              Kuro Trace tracks the scams hitting people right now: fake trading apps, broker scams and the fake &ldquo;recovery&rdquo; services that
+              follow. Private investigators study every report, and we publish warnings so fewer people fall for it.
             </p>
-          </div>
-          <Checker />
-        </div>
-      </section>
-
-      <section id="alerts" className="section" style={{ overflow: "hidden" }}>
-        <div className="wrap alerts">
-          <div className="alerts-copy">
-            <div className="eyebrow">Free weekly scam alert</div>
-            <h2 className="h2">Know the newest crypto scams before they reach you</h2>
-            <p className="muted" style={{ lineHeight: 1.6, margin: "16px 0 0", maxWidth: 560 }}>
-              One short email a week: newly confirmed fake platforms, the scripts scammers are using, and how to spot them.
-            </p>
-            <NewsletterForm />
-          </div>
-          <div className="alert-preview" aria-label="Example scam alert">
-            <div className="card-tag">Example scam alert</div>
-            <div style={{ fontSize: 20, fontWeight: 500, margin: "10px 0 14px" }}>3 new fake trading apps confirmed</div>
-            <div style={{ display: "grid", gap: 10 }}>
-              <div className="alert-row"><span>fake-trade-app.example</span><span style={{ color: "var(--danger-text)", fontWeight: 600 }}>Confirmed</span></div>
-              <div className="alert-row"><span>New script: &ldquo;tax unlock fee&rdquo;</span><span style={{ color: "var(--ink-muted)" }}>Pattern</span></div>
-              <div className="alert-row"><span>How to spot it in 30 seconds</span><span style={{ color: "var(--blue)" }}>Guide</span></div>
+            <ul className="hm-ticks">
+              <li><Tick />Free and confidential, never shown with your name</li>
+              <li><Tick />Studied by our research team and private investigators</li>
+              <li><Tick />We never offer recovery or ask for money</li>
+            </ul>
+            <div className="hm-hero-actions">
+              <Link href="/check" className="hm-btn-line">Check a recovery offer</Link>
+              <Link href="/login" className="hm-textlink">Already reported? Log in →</Link>
             </div>
           </div>
+          <div className="hm-hero-form">
+            <StartReportForm variant="home" phoneCountry={country} />
+            <FocusStartForm />
+          </div>
         </div>
       </section>
 
-      <section id="scams" className="light section">
-        <div className="wrap">
-          <div className="row-between">
-            <div>
-              <div className="eyebrow blue">Types of crypto scams</div>
-              <h2 className="h2">Crypto scams we&rsquo;re tracking right now</h2>
-            </div>
-            <Link href="/scams" className="see-all">All scam types →</Link>
-          </div>
-          <div className="grid-cards">
-            {SCAMS.map((s) => (
-              <Link key={s.slug} href={`/scams/${s.slug}`} className="card">
-                <div className={`card-tag${s.danger ? " danger" : ""}`}>{s.danger ? "● " : ""}{s.tag}</div>
-                <h3>{s.name}</h3>
-                <p>{s.card}</p>
-                <span className="more">Read the playbook →</span>
-              </Link>
+      {/* FACTS */}
+      <section className="hm-white hm-facts" aria-label="Why people report to Kuro Trace">
+        <div className="hm-wrap">
+          <h2 className="hm-kicker hm-center">WHY PEOPLE REPORT TO KURO TRACE</h2>
+          <div className="hm-facts-grid">
+            {[["Cost", "Free, always"], ["Privacy", "Never published"], ["Research", "Private investigators"], ["Reach", "Any country"]].map(([k, v]) => (
+              <div key={k}><span>{k}</span><strong>{v}</strong></div>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="section">
-        <div className="wrap">
-          <div className="eyebrow">How it works</div>
-          <h2 className="h2">How reporting a crypto scam works</h2>
-          <div className="steps">
-            <div>
-              <div className="eyebrow" style={{ fontSize: 13 }}>01 · 5 minutes</div>
-              <h3>Share what happened</h3>
-              <p>The platform, how they contacted you, what they asked for. Skip anything you don&rsquo;t know.</p>
-            </div>
-            <div>
-              <div className="eyebrow" style={{ fontSize: 13 }}>02 · Investigators</div>
-              <h3>Investigators analyse it</h3>
-              <p>Our private investigation team classifies the scam and links wallets, websites and scripts across reports.</p>
-            </div>
-            <div>
-              <div className="eyebrow" style={{ fontSize: 13 }}>03 · Published</div>
-              <h3>The findings protect others</h3>
-              <p>Confirmed patterns become public scam alerts and guides. Your name is never published.</p>
-            </div>
-          </div>
-          <div className="cta-band">
-            <div>
-              <strong>Seen a crypto scam? Put it on the record.</strong>
-              <span style={{ fontSize: 15 }}>Free · About 5 minutes · Never published with your name</span>
-            </div>
-            <ReportLink className="btn btn-navy" />
-          </div>
+      {/* PATTERNS */}
+      <section id="scams" className="hm-patterns">
+        <div className="hm-wrap hm-chips">
+          <span className="hm-kicker">PATTERNS WE TRACK</span>
+          {PATTERNS.map((p) => <span key={p} className="hm-chip">{p}</span>)}
         </div>
       </section>
 
-      <section className="light section">
-        <div className="wrap">
-          <div className="eyebrow blue">Who studies the reports</div>
-          <h2 className="h2" style={{ maxWidth: 820 }}>Researchers and private investigators, on every report</h2>
-          <div className="grid-cards">
-            <div className="card" style={{ padding: 32 }}>
-              <svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#0b1433" strokeWidth="1.5">
-                <circle cx="9" cy="8" r="3.5" /><circle cx="17" cy="9" r="2.5" /><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M15 14.5c3 0 6 2 6 5.5" />
-              </svg>
-              <h3>In-house research team</h3>
-              <p>Reads every report, checks it is complete, and contacts you only if we have a question.</p>
-            </div>
-            {/* <div className="card" style={{ padding: 32 }}>
-              <div style={{ width: 148, height: 40, border: "1.5px dashed #9aa3c0", borderRadius: 6, display: "grid", placeItems: "center", fontSize: 12, color: "var(--ink-muted)" }}>[Firm logo]</div>
-              <h3>[Investigation firm]</h3>
-              <p>Private investigators who analyse how each scam operates and confirm patterns before anything is published.</p>
-              <div className="card-tag" style={{ marginTop: 16 }}>[Credentials] · [Country]</div>
-            </div> */}
+      {/* THE PROBLEM */}
+      <section className="hm-paper hm-sec">
+        <div className="hm-wrap">
+          <div className="hm-head">
+            <span className="hm-kicker red">THE PROBLEM</span>
+            <h2 className="hm-h2">The first scam takes the money. The second one promises to get it back.</h2>
           </div>
-        </div>
-      </section>
-
-
-      <section className="light section">
-        <div className="wrap signs">
-          <div>
-            <div className="eyebrow red">Warning signs</div>
-            <h2 className="h2">7 signs of a crypto scam</h2>
-            <p style={{ color: "var(--ink-muted)", lineHeight: 1.6, margin: "16px 0 28px" }}>
-              If two or more sound familiar, stop sending money and share what happened.
-            </p>
-            <ReportLink className="btn btn-navy" />
-          </div>
-          <ol>
-            {SIGNS.map((s, i) => (
-              <li key={s}><span>{String(i + 1).padStart(2, "0")}</span><span>{s}</span></li>
+          <div className="hm-grid3">
+            {PROBLEM.map(([t, p], i) => (
+              <div key={t} className="hm-card"><span className="hm-num">{String(i + 1).padStart(2, "0")}</span><h3>{t}</h3><p>{p}</p></div>
             ))}
-          </ol>
+          </div>
         </div>
       </section>
 
-      <section id="faq" className="white section">
-        <div className="wrap faq">
+      {/* WHAT WE DO */}
+      <section className="hm-white hm-sec">
+        <div className="hm-wrap hm-split">
+          <div className="hm-head">
+            <span className="hm-kicker">WHAT WE DO</span>
+            <h2 className="hm-h2">Document the scam. Stop the next one.</h2>
+            <p className="hm-p">Kuro Trace is a research project, not a recovery service. Anyone who promises to recover crypto for a fee is the pattern we warn about.</p>
+          </div>
+          <div className="hm-grid2">
+            <div className="hm-card">
+              <h3>Scam reporting &amp; case files</h3>
+              <ol className="hm-ol">
+                <li><span>1</span>Share what happened, in about 5 minutes</li>
+                <li><span>2</span>Add the losses, wallet addresses and screenshots</li>
+                <li><span>3</span>Track your report from your free account</li>
+                <li><span>4</span>Get a reference you can give police or your bank</li>
+              </ol>
+              <ReportLink className="btn btn-navy">Start a report</ReportLink>
+            </div>
+            <div className="hm-card">
+              <h3>Awareness &amp; prevention</h3>
+              <ol className="hm-ol">
+                <li><span>1</span>Check a wallet or website before you send</li>
+                <li><span>2</span>Read the playbook for each scam type</li>
+                <li><span>3</span>Get the weekly scam alert by email</li>
+                <li><span>4</span>Share the warning signs with family</li>
+              </ol>
+              <a href="#check" className="btn hm-btn-outline">Check a wallet</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* CHECKER + SIGNS */}
+      <section id="check" className="hm-sec">
+        <div className="hm-wrap hm-check">
+          <div className="checker hm-checker">
+            <div className="checker-intro">
+              <span className="hm-kicker cyan">FREE CRYPTO SCAM CHECKER</span>
+              <h2 className="hm-h2 light">Check a wallet or website before you send</h2>
+              <p className="hm-p light">Paste the website, Telegram handle or wallet address they gave you. If it&rsquo;s been reported and confirmed, you&rsquo;ll see it here.</p>
+            </div>
+            <Checker />
+          </div>
+          <div className="hm-signs">
+            <h3>7 signs of a crypto scam</h3>
+            <ol>
+              {SIGNS.map((s) => <li key={s}><Tick color="#ffb020" />{s}</li>)}
+            </ol>
+            <p>Two or more sound familiar? Stop sending money and <ReportLink className="hm-inline">share what happened</ReportLink>.</p>
+          </div>
+        </div>
+      </section>
+
+      {/* HOW IT WORKS */}
+      <section id="how" className="hm-paper hm-sec">
+        <div className="hm-wrap">
+          <div className="hm-head">
+            <span className="hm-kicker">HOW IT WORKS</span>
+            <h2 className="hm-h2">From one report to a public warning</h2>
+          </div>
+          <div className="hm-steps">
+            {STEPS.map(([t, p], i) => (
+              <div key={t}><span className="hm-num">{String(i + 1).padStart(2, "0")}</span><h3>{t}</h3><p>{p}</p></div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* WHO IT'S FOR */}
+      <section className="hm-sec hm-dark">
+        <div className="hm-wrap">
+          <div className="hm-head">
+            <span className="hm-kicker cyan">WHO IT&rsquo;S FOR</span>
+            <h2 className="hm-h2 light">No one who&rsquo;s been scammed should feel alone</h2>
+          </div>
+          <div className="hm-grid3">
+            {WHO.map(([t, p, d]) => (
+              <div key={t} className="hm-who">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#3fd0e6" strokeWidth="1.6" aria-hidden="true"><path d={d} /></svg>
+                <h3>{t}</h3><p>{p}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section id="faq" className="hm-white hm-sec">
+        <div className="hm-wrap faq">
           <div>
-            <div className="eyebrow blue">FAQ</div>
-            <h2 className="h2">Crypto scam questions, answered</h2>
+            <span className="hm-kicker">FAQ</span>
+            <h2 className="hm-h2">Crypto scam questions, answered</h2>
           </div>
           <div>
             {FAQ.map((f, i) => (
@@ -242,19 +256,59 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section style={{ padding: "96px 0", overflow: "hidden" }}>
-        <div className="wrap" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 40 }}>
-          <div style={{ flex: "999 1 520px", minWidth: 0 }}>
-            <h2 style={{ margin: 0, fontSize: "clamp(36px, 4.4vw, 64px)", lineHeight: 1.04, fontWeight: 300, letterSpacing: "-.035em" }}>
-              Every report makes the next scam easier to spot.
-            </h2>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 32 }}>
-              <ReportLink className="btn btn-cyan" />
-              <Link href="#check" className="btn btn-line-w">Check a wallet</Link>
+      {/* PLAYBOOKS */}
+      <section id="insights" className="hm-paper hm-sec">
+        <div className="hm-wrap">
+          <div className="hm-rowhead">
+            <div className="hm-head">
+              <span className="hm-kicker">SCAM PLAYBOOKS</span>
+              <h2 className="hm-h2">Crypto scams we&rsquo;re tracking right now</h2>
             </div>
+            <Link href="/scams" className="hm-textlink dark">All scam types →</Link>
           </div>
-          <div style={{ flex: "1 1 240px", minWidth: 0, maxWidth: 300 }}>
-            <SmallOrb />
+          <div className="hm-grid3">
+            {SCAMS.map((s) => (
+              <Link key={s.slug} href={`/scams/${s.slug}`} className="hm-card hm-play">
+                <span className={`hm-tag${s.danger ? " danger" : ""}`}>{s.tag}</span>
+                <h3>{s.name}</h3>
+                <p>{s.card}</p>
+                <span className="hm-more">Read the playbook →</span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ALERTS */}
+      <section id="alerts" className="hm-white hm-sec hm-alerts-sec">
+        <div className="hm-wrap hm-alerts">
+          <div>
+            <span className="hm-kicker">FREE WEEKLY SCAM ALERT</span>
+            <h2 className="hm-h2">Know the newest crypto scams before they reach you</h2>
+            <p className="hm-p">One short email a week: newly confirmed fake platforms, the scripts scammers are using, and how to spot them.</p>
+          </div>
+          <div className="hm-alerts-form"><NewsletterForm /></div>
+        </div>
+      </section>
+
+      {/* CTA */}
+      <section className="hm-cta-sec">
+        <div className="hm-wrap">
+          <div className="hm-cta">
+            <div>
+              <h2>Seen a crypto scam? Put it on the record.</h2>
+              <p>Free · About 5 minutes · Never published with your name.</p>
+              <div className="hm-hero-actions">
+                <ReportLink className="btn btn-cyan">Report a scam</ReportLink>
+                <Link href="/signup" className="hm-btn-line">Create a free account</Link>
+              </div>
+            </div>
+            <ul>
+              <li><strong>Confidential</strong><span>Your name is never published.</span></li>
+              <li><strong>Always free</strong><span>We will never ask you for money.</span></li>
+              <li><strong>No seed phrases</strong><span>No &ldquo;recovery fee&rdquo;, no wallet access.</span></li>
+              <li><strong>Logged access</strong><span>Every time a report is opened, it&rsquo;s recorded.</span></li>
+            </ul>
           </div>
         </div>
       </section>

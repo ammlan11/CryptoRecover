@@ -17,12 +17,12 @@ import { clientIp } from "@/lib/request";
 import { BOT_CHECK_FAILED, passesBotCheck } from "@/lib/bot-check";
 import { sendLeadConversion } from "@/server/conversions";
 import { checkThreatLists, listsUpdatedAt, type ListMatch } from "@kurotrace/services/threat-lists";
-import { encryptText, protectEmail } from "@kurotrace/services/crypto";
+import { decryptText, encryptText, protectEmail } from "@kurotrace/services/crypto";
 import { sendEmail, templates } from "@kurotrace/services/email";
 import { aad } from "@kurotrace/services/records";
 import { normalizePhone, PhoneError } from "@/server/phone";
 import { continueReportUrl, sendContinueReportLink } from "@/server/accounts";
-import { AnswerError, CHECK_QUESTIONS, leadColumns, parseCheck, parseStudy, riskOf, type CampaignAnswers } from "@kurotrace/core/campaigns";
+import { AnswerError, CHECK_QUESTIONS, leadColumns, parseCheck, parseStudy, readAnswers, riskOf, withCheckDetails, withStudyDetails, type CampaignAnswers } from "@kurotrace/core/campaigns";
 
 export type FormState =
   | { status: "idle" }
@@ -179,6 +179,8 @@ export async function protectSignup(_prev: FormState, form: FormData): Promise<F
 }
 
 /** Hero and campaign forms: the first step of a report. */
+const nameSchema = z.string().trim().max(100).optional();
+
 export async function startReport(_prev: FormState, form: FormData): Promise<FormState> {
   const success: FormState = {
     status: "success",
@@ -198,17 +200,23 @@ export async function startReport(_prev: FormState, form: FormData): Promise<For
     const issue = parsed.error.issues[0];
     return { status: "error", message: issue?.message ?? "Please check the form", field: issue?.path[0]?.toString() };
   }
-  if (parsed.data.source === "CAMPAIGN_FORM" && form.get("consent") !== "on") {
-    return { status: "error", message: "Please agree to the research use of your report to continue.", field: "consent" };
+  if (form.get("consent") !== "on") {
+    return { status: "error", message: "Please tick the box to agree to the Privacy Policy.", field: "consent" };
   }
   const phone = optionalPhone(form);
   if (phone instanceof PhoneError) return { status: "error", message: phone.message, field: "phone" };
+  // The homepage form asks for a mobile number so the research team can follow up.
+  if (parsed.data.source === "HERO_FORM" && !phone) {
+    return { status: "error", message: "Enter your mobile number so our team can follow up.", field: "phone" };
+  }
+  const name = nameSchema.safeParse(form.get("name") ?? undefined);
   try {
     const leadId = await saveLead(parsed.data.source, parsed.data.email, {
       scamType: parsed.data.scamType,
       lossBand: parsed.data.lossBand,
       phone,
-      contactOptIn: form.get("contactOptIn") === "on",
+      name: name.success && name.data ? name.data : undefined,
+      contactOptIn: parsed.data.source === "HERO_FORM" || form.get("contactOptIn") === "on",
     });
     await sendContinueReportLink(parsed.data.email, leadId);
     // Same id for the browser pixel and the server-side event, so the lead is counted once.
@@ -223,8 +231,14 @@ export async function startReport(_prev: FormState, form: FormData): Promise<For
 }
 
 // ─── Campaign pages: /check and /study ──────────────────────────
+//
+// Lead first: the lead is saved as soon as someone gives their email and mobile (screen 2),
+// so it isn't lost if they leave. The optional last screen adds details to the same lead,
+// found through an httpOnly cookie that only this browser holds.
 
-const nameSchema = z.string().trim().max(100).optional();
+const CAMPAIGN_COOKIE = "kt_campaign_lead";
+const CAMPAIGN_COOKIE_AGE = 2 * 60 * 60; // seconds: long enough to finish the optional screen
+const detailsLimiter = new RateLimiter(20, 10 * 60_000);
 
 /** Email, mobile (required on the campaign pages), name and consent: shared by /check and /study. */
 async function campaignContact(form: FormData): Promise<{ email: string; phone: string; name?: string } | FormState> {
@@ -233,7 +247,7 @@ async function campaignContact(form: FormData): Promise<{ email: string; phone: 
   const phone = optionalPhone(form);
   if (phone instanceof PhoneError) return { status: "error", message: phone.message, field: "phone" };
   if (!phone) return { status: "error", message: "Enter your mobile number so our team can follow up.", field: "phone" };
-  if (form.get("consent") !== "on") return { status: "error", message: "Please agree to the Privacy Policy to continue.", field: "consent" };
+  if (form.get("consent") !== "on") return { status: "error", message: "Please tick the box to agree to the Privacy Policy.", field: "consent" };
   const name = nameSchema.safeParse(form.get("name") ?? undefined);
   return { email: parsedEmail.data, phone, name: name.success && name.data ? name.data : undefined };
 }
@@ -244,9 +258,19 @@ async function campaignGuard(form: FormData): Promise<FormState | null> {
   return null;
 }
 
-/** /check: the Recovery Offer Check. Saves the answers, emails the written result and a report link. */
+async function rememberCampaignLead(leadId: string) {
+  (await cookies()).set(CAMPAIGN_COOKIE, leadId, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: CAMPAIGN_COOKIE_AGE,
+  });
+}
+
+/** /check, screen 2: the six answers plus contact details. Saves the lead and emails the written result. */
 export async function submitRecoveryCheck(_prev: FormState, form: FormData): Promise<FormState> {
-  const success: FormState = { status: "success", message: "Your summary is on its way. Check your inbox (and spam, just in case)." };
+  const success: FormState = { status: "success", message: "Your written summary is on its way to your inbox." };
   if (isBot(form)) return success;
   const blocked = await campaignGuard(form);
   if (blocked) return blocked;
@@ -263,12 +287,12 @@ export async function submitRecoveryCheck(_prev: FormState, form: FormData): Pro
     const cols = leadColumns(answers);
     const leadId = await saveLead("RECOVERY_CHECK", contact.email, {
       scamType: cols.scamType,
-      lossBand: cols.lossBand ?? undefined,
       phone: contact.phone,
       name: contact.name,
       contactOptIn: true,
       answers,
     });
+    await rememberCampaignLead(leadId);
     const risk = riskOf(answers.score);
     const flags = CHECK_QUESTIONS.filter((q) => answers.answers[q.id] === "yes").map((q) => q.short);
     await sendEmail({
@@ -285,9 +309,9 @@ export async function submitRecoveryCheck(_prev: FormState, form: FormData): Pro
   }
 }
 
-/** /study: the Crypto Scam Study. Saves the answers and emails a link to turn them into a full report. */
+/** /study, screen 2: three quick answers plus contact details. Saves the lead and emails the thank-you. */
 export async function submitScamStudy(_prev: FormState, form: FormData): Promise<FormState> {
-  const success: FormState = { status: "success", message: "Thank you. Your story is now part of the study." };
+  const success: FormState = { status: "success", message: "Thank you. Your answers are part of the study." };
   if (isBot(form)) return success;
   const blocked = await campaignGuard(form);
   if (blocked) return blocked;
@@ -297,9 +321,6 @@ export async function submitScamStudy(_prev: FormState, form: FormData): Promise
   } catch (error) {
     if (error instanceof AnswerError) return { status: "error", message: error.message, field: error.field };
     throw error;
-  }
-  if (form.get("research") !== "on") {
-    return { status: "error", message: "Please confirm you understand Kuro Trace doesn't recover money.", field: "research" };
   }
   const contact = await campaignContact(form);
   if ("status" in contact) return contact;
@@ -314,6 +335,7 @@ export async function submitScamStudy(_prev: FormState, form: FormData): Promise
       marketingConsent: form.get("findings") === "on",
       answers,
     });
+    await rememberCampaignLead(leadId);
     await sendEmail({ to: contact.email, ...templates.studyThanks(await continueReportUrl(contact.email, leadId)) });
     const eventId = `study-${leadId}`;
     const attr = await attribution();
@@ -321,6 +343,41 @@ export async function submitScamStudy(_prev: FormState, form: FormData): Promise
     return { ...success, eventId };
   } catch (error) {
     console.error("submitScamStudy failed", error instanceof Error ? error.message : error);
+    return { status: "error", message: GENERIC_ERROR };
+  }
+}
+
+/**
+ * Optional last screen on /check and /study: adds amounts, story and so on to the lead this
+ * browser just created. Only works with the httpOnly cookie set at screen 2, for 2 hours.
+ */
+export async function addCampaignDetails(_prev: FormState, form: FormData): Promise<FormState> {
+  if (isBot(form)) return { status: "success", message: "Thank you." };
+  if (!detailsLimiter.check(`details:${await clientIp()}`).allowed) return { status: "error", message: SLOW_DOWN };
+  const leadId = (await cookies()).get(CAMPAIGN_COOKIE)?.value ?? "";
+  if (!/^c[a-z0-9]{20,32}$/.test(leadId)) return { status: "error", message: "This page has expired. Your contact details are already saved, so you can close it." };
+  const lead = await prisma.lead.findFirst({
+    where: { id: leadId, source: { in: ["RECOVERY_CHECK", "SCAM_STUDY"] }, createdAt: { gt: new Date(Date.now() - CAMPAIGN_COOKIE_AGE * 1000) } },
+    select: { id: true, answersEnc: true, lossBand: true },
+  });
+  const current = lead?.answersEnc ? readAnswers(decryptText(lead.answersEnc, aad.leadAnswers())) : null;
+  if (!lead || !current) return { status: "error", message: "This page has expired. Your contact details are already saved, so you can close it." };
+  let answers: CampaignAnswers;
+  try {
+    answers = current.kind === "check" ? withCheckDetails(current, (k) => form.get(k)) : withStudyDetails(current, (k) => form.get(k));
+  } catch (error) {
+    if (error instanceof AnswerError) return { status: "error", message: error.message, field: error.field };
+    throw error;
+  }
+  try {
+    const band = leadColumns(answers).lossBand;
+    await prisma.lead.update({
+      where: { id: lead.id },
+      data: { answersEnc: encryptText(JSON.stringify(answers), aad.leadAnswers()), ...(band ? { lossBand: band as never } : {}) },
+    });
+    return { status: "success", message: "Thank you. We've added this to your answers." };
+  } catch (error) {
+    console.error("addCampaignDetails failed", error instanceof Error ? error.message : error);
     return { status: "error", message: GENERIC_ERROR };
   }
 }

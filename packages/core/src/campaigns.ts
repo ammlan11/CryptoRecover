@@ -93,7 +93,8 @@ export interface StudyAnswers {
   exactAmount: number | null;
   currency: Currency | null;
   payments: number | null;
-  timing: Values<typeof STUDY_TIMING>;
+  /** Optional details screen: may be missing if they left after giving their contact details. */
+  timing: Values<typeof STUDY_TIMING> | null;
   story: string;
   site: string | null;
 }
@@ -146,38 +147,61 @@ function currency(v: unknown): Currency | null {
   return (CURRENCIES as readonly string[]).includes(s) ? (s as Currency) : null;
 }
 
-/** Validates the Recovery Offer Check. `get` reads one field (FormData.get works). */
-export function parseCheck(get: (name: string) => unknown): CheckAnswers {
+type Get = (name: string) => unknown;
+const values = <T extends readonly { value: string }[]>(list: T) => list.map((o) => o.value) as Values<T>[];
+
+/**
+ * Recovery Offer Check, first screen: the six answers (all on one screen). The optional
+ * details (company, amounts) start empty and are added by `withCheckDetails`.
+ * `get` reads one field (FormData.get works).
+ */
+export function parseCheck(get: Get): CheckAnswers {
   const answers = {} as Record<CheckQuestionId, CheckAnswer>;
   for (const q of CHECK_QUESTIONS) {
     answers[q.id] = oneOf(get(`q_${q.id}`), CHECK_ANSWERS, q.id, "Please answer all six questions.");
   }
   const score = Object.values(answers).filter((a) => a === "yes").length;
+  return { kind: "check", answers, score, company: line(get("company"), 200), lostAmount: null, feeAmount: null, currency: null };
+}
+
+/** Recovery Offer Check, optional last screen: who the company is and the amounts. */
+export function withCheckDetails(a: CheckAnswers, get: Get): CheckAnswers {
   return {
-    kind: "check",
-    answers,
-    score,
-    company: line(get("company"), 200),
+    ...a,
+    company: line(get("company"), 200) ?? a.company,
     lostAmount: amount(get("lostAmount"), "lostAmount"),
     feeAmount: amount(get("feeAmount"), "feeAmount"),
     currency: currency(get("currency")),
   };
 }
 
-/** Validates the Crypto Scam Study. */
-export function parseStudy(get: (name: string) => unknown): StudyAnswers {
-  const values = <T extends readonly { value: string }[]>(list: T) => list.map((o) => o.value) as Values<T>[];
+/** Crypto Scam Study, first screen: how it reached them, the scheme and the loss range. */
+export function parseStudy(get: Get): StudyAnswers {
   return {
     kind: "study",
     channel: oneOf(get("channel"), values(STUDY_CHANNELS), "channel", "Choose how the scam first reached you."),
     scheme: oneOf(get("scheme"), values(STUDY_SCHEMES), "scheme", "Choose what you were asked to use or pay."),
     lossRange: oneOf(get("lossRange"), values(STUDY_LOSS_RANGES), "lossRange", "Choose roughly how much was lost."),
+    exactAmount: null,
+    currency: null,
+    payments: null,
+    timing: null,
+    story: "",
+    site: null,
+  };
+}
+
+/** Crypto Scam Study, optional last screen: timing, exact amount, story and the site or wallet. */
+export function withStudyDetails(a: StudyAnswers, get: Get): StudyAnswers {
+  const timing = str(get("timing"));
+  return {
+    ...a,
     exactAmount: amount(get("exactAmount"), "exactAmount"),
     currency: currency(get("currency")),
     payments: count(get("payments"), "payments"),
-    timing: oneOf(get("timing"), values(STUDY_TIMING), "timing", "Choose when the first payment happened."),
-    story: block(get("story"), STORY_MAX),
-    site: line(get("site")),
+    timing: timing ? oneOf(timing, values(STUDY_TIMING), "timing", "Choose when the first payment happened.") : a.timing,
+    story: block(get("story"), STORY_MAX) || a.story,
+    site: line(get("site")) ?? a.site,
   };
 }
 
@@ -229,8 +253,8 @@ export function describeAnswers(a: CampaignAnswers): AnswerRow[] {
     { label: "How it reached them", value: labelOf(STUDY_CHANNELS, a.channel) },
     { label: "Scheme", value: labelOf(STUDY_SCHEMES, a.scheme) },
     { label: "Total lost", value: [labelOf(STUDY_LOSS_RANGES, a.lossRange), money(a.exactAmount, a.currency), a.payments ? `${a.payments} payment${a.payments === 1 ? "" : "s"}` : null].filter(Boolean).join(" · ") },
-    { label: "First payment", value: labelOf(STUDY_TIMING, a.timing) },
   ];
+  if (a.timing) rows.push({ label: "First payment", value: labelOf(STUDY_TIMING, a.timing) });
   if (a.site) rows.push({ label: "Website, app or wallet", value: a.site });
   if (a.story) rows.push({ label: "Their story", value: a.story });
   return rows;
@@ -253,7 +277,8 @@ export function readAnswers(json: string | null | undefined): CampaignAnswers | 
  */
 export function narrativeFromAnswers(a: CampaignAnswers): string {
   if (a.kind === "study") {
-    const head = `(From my Crypto Scam Study answers) It first reached me by: ${labelOf(STUDY_CHANNELS, a.channel)}. Scheme: ${labelOf(STUDY_SCHEMES, a.scheme)}. First payment: ${labelOf(STUDY_TIMING, a.timing).toLowerCase()}.`;
+    const when = a.timing ? ` First payment: ${labelOf(STUDY_TIMING, a.timing).toLowerCase()}.` : "";
+    const head = `(From my Crypto Scam Study answers) It first reached me by: ${labelOf(STUDY_CHANNELS, a.channel)}. Scheme: ${labelOf(STUDY_SCHEMES, a.scheme)}.${when}`;
     return [head, a.story].filter(Boolean).join("\n\n");
   }
   const flags = CHECK_QUESTIONS.filter((q) => a.answers[q.id] === "yes").map((q) => q.short.toLowerCase());

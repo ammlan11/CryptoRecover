@@ -16,23 +16,20 @@ export function NoticeBar() {
 
 export function SiteHeader() {
   return (
-    <header className="wrap site-header">
-      <div className="pill pill-main">
+    <header className="hm-header">
+      <div className="hm-wrap hm-header-inner">
         <Link href="/" className="brand">
-          <Logo tone="black" height={34} alt="Kuro Trace home" />
+          <Logo tone="black" height={32} alt="Kuro Trace home" />
         </Link>
         <MobileMenu />
-        <nav className="nav" aria-label="Main">
-          <Link href="/scams">Crypto scams</Link>
+        <nav className="hm-nav" aria-label="Main">
+          <Link href="/scams">Scam types</Link>
+          <Link href="/#how">How it works</Link>
           <Link href="/#check">Check a wallet</Link>
-          <Link href="/#alerts">Scam alerts</Link>
           <Link href="/#faq">FAQ</Link>
+          <Link href="/login">Log in</Link>
+          <ReportLink className="hm-nav-cta">Report a scam</ReportLink>
         </nav>
-      </div>
-      <div className="pill pill-side">
-        <Link href="/login" style={{ fontSize: 15, fontWeight: 500, color: "var(--navy-900)" }}>Log in</Link>
-        <Link href="/signup" className="header-signup" style={{ fontSize: 15, fontWeight: 500, color: "var(--navy-900)" }}>Create account</Link>
-        <ReportLink className="btn btn-line" />
       </div>
     </header>
   );

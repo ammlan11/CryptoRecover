@@ -5,8 +5,10 @@ import { useEffect, useId, useState } from "react";
 import { ReportLink } from "@/components/ReportLink";
 
 const LINKS = [
-  { href: "/scams", label: "Crypto scams" },
+  { href: "/scams", label: "Scam types" },
+  { href: "/#how", label: "How it works" },
   { href: "/#check", label: "Check a wallet" },
+  { href: "/check", label: "Check a recovery offer" },
   { href: "/#alerts", label: "Scam alerts" },
   { href: "/#faq", label: "FAQ" },
 ];
