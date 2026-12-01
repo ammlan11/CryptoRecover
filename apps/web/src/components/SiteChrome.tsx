@@ -47,7 +47,7 @@ export function SiteFooter() {
           <p className="muted" style={{ fontSize: 14, lineHeight: 1.6, margin: "12px 0 0" }}>
             Crypto scam research.
             <br />
-            {OPERATOR.legalName} · {OPERATOR.address}.
+            {OPERATOR.legalName}, company no. {OPERATOR.companyNumber} · {OPERATOR.address}.
             <br />
             <a href={`mailto:${OPERATOR.email}`}>{OPERATOR.email}</a> · <a href={OPERATOR.phoneHref}>{OPERATOR.phone}</a>
           </p>

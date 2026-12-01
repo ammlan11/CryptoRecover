@@ -12,7 +12,7 @@ export function CampaignFooter({ note }: { note?: string }) {
       <div className="wrap camp-footer-inner">
         <Logo tone="white" height={22} />
         <p>
-          {OPERATOR.legalName} · {OPERATOR.address} · <a href={`mailto:${OPERATOR.email}`}>{OPERATOR.email}</a> · <a href={OPERATOR.phoneHref}>{OPERATOR.phone}</a>
+          {OPERATOR.legalName} (company no. {OPERATOR.companyNumber}) · {OPERATOR.address} · <a href={`mailto:${OPERATOR.email}`}>{OPERATOR.email}</a> · <a href={OPERATOR.phoneHref}>{OPERATOR.phone}</a>
         </p>
         <p>
           <Link href="/privacy">Privacy Policy</Link> · <Link href="/terms">Terms of Use</Link> · <Link href="/">kurotrace.com</Link>
