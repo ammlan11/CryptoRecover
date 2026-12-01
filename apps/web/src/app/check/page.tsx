@@ -22,7 +22,7 @@ const LINES = [
   ["“Install this app so our analyst can verify your wallet.”", "Remote access request"],
 ];
 
-const STEPS = ["Answer yes or no about the offer", "See your risk result straight away", "Get a written summary and log the company"];
+const STEPS = ["Tap yes or no on 6 questions", "Enter your email and mobile", "See your result and get a written summary"];
 
 export default async function CheckPage() {
   const country = await visitorCountry();
@@ -44,7 +44,7 @@ export default async function CheckPage() {
               Offered your crypto back? <span className="camp-mark">Check the offer before you pay.</span>
             </h1>
             <p className="camp-sub">
-              Answer 6 quick questions. We&rsquo;ll show how closely the offer matches the crypto recovery scams reported to Kuro Trace. It&rsquo;s free, and nothing is saved unless you send it.
+              Answer 6 quick questions. We&rsquo;ll show how closely the offer matches the crypto recovery scams reported to Kuro Trace. It&rsquo;s free and takes about a minute.
             </p>
             <ol className="camp-steps">
               {STEPS.map((s, i) => (

@@ -6,8 +6,8 @@ server-side Meta `Lead` event with the same event id as the browser.
 
 | URL | What it is | Lead source | Meta `content_name` |
 | --- | --- | --- | --- |
-| `/check` | Recovery Offer Check: 6 yes/no questions → instant risk result → form that emails a written summary | `RECOVERY_CHECK` | `recovery_check` |
-| `/study` | Crypto Scam Study: one question per screen → thank-you email with a link to a full report | `SCAM_STUDY` | `scam_study` |
+| `/check` | Recovery Offer Check: six yes/no questions on one card → email + mobile (lead saved) → result + summary email | `RECOVERY_CHECK` | `recovery_check` |
+| `/study` | Crypto Scam Study: three tap-choices on one screen → email + mobile (lead saved) → thank-you email with a link to a full report | `SCAM_STUDY` | `scam_study` |
 
 Use UTM tags on every ad, for example
 `https://kurotrace.com/check?utm_source=meta&utm_medium=paid_social&utm_campaign=recovery_check_uae`.
@@ -41,3 +41,12 @@ The report starts pre-filled with a description and loss band built from the ans
 
 Ad text must not assert or imply the viewer's personal attributes or finances: "Report a crypto
 scam" is fine, "Have you been scammed?" or "Lost crypto?" is not. The pages never promise recovery.
+
+
+## Two steps to the lead
+
+Every funnel (homepage hero form, `/check`, `/study`) asks for the email and mobile on the
+**second** screen and saves the lead there, so it isn't lost if the visitor leaves. On `/check`
+and `/study` an optional box afterwards adds amounts, timing and the story to the same lead
+(`addCampaignDetails`). It finds the lead through the httpOnly `kt_campaign_lead` cookie, which
+is valid for 2 hours and only for `RECOVERY_CHECK` / `SCAM_STUDY` leads.

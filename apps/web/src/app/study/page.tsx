@@ -6,7 +6,7 @@ import { ScamStudy } from "@/components/campaigns/ScamStudy";
 import { visitorCountry } from "@/lib/visitor-country";
 
 /**
- * Campaign B — the Crypto Scam Study. A full-screen, one-question-per-screen survey with
+ * Campaign B — the Crypto Scam Study. A two-step survey (quick answers, then contact) with
  * no site navigation. Not indexed: it's an ad destination.
  */
 export const metadata: Metadata = {
@@ -30,7 +30,7 @@ export default async function StudyPage() {
         </svg>
         <header className="wrap st-top">
           <Logo tone="white" height={26} />
-          <span className="mono st-top-note">CONFIDENTIAL · ABOUT 4 MIN</span>
+          <span className="mono st-top-note">CONFIDENTIAL · ABOUT 1 MIN</span>
         </header>
         <div className="st-body">
           <ScamStudy phoneCountry={country || "AE"} />
