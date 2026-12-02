@@ -4,6 +4,7 @@ import { clientIpFromHeaders } from "@kurotrace/core/ip";
 import { RateLimiter } from "@kurotrace/core/rate-limit";
 import { ATTRIBUTION_COOKIE, attributionFromUrl } from "@/lib/attribution";
 import { adCspSources, ADS_ENABLED, isAdPage } from "@/lib/ads";
+import { SECURE_COOKIES } from "@kurotrace/core/cookies";
 
 /**
  * Runs before every page:
@@ -65,7 +66,7 @@ export function proxy(request: NextRequest) {
   if (attribution) {
     response.cookies.set(ATTRIBUTION_COOKIE, JSON.stringify(attribution), {
       httpOnly: true,
-      secure: true,
+      secure: SECURE_COOKIES,
       sameSite: "lax",
       path: "/",
       maxAge: 30 * 24 * 60 * 60,

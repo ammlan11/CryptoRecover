@@ -11,6 +11,7 @@ import {
 import { prisma } from "@kurotrace/db";
 import { audit } from "@kurotrace/services/audit";
 import { decryptText, encryptText } from "@kurotrace/services/crypto";
+import { hostCookie, SECURE_COOKIES } from "@kurotrace/core/cookies";
 
 /**
  * Security keys and passkeys for staff (WebAuthn). Phishing-resistant: the browser only
@@ -19,7 +20,7 @@ import { decryptText, encryptText } from "@kurotrace/services/crypto";
  * Challenges live in a short-lived, encrypted, Strict cookie bound to their purpose (and,
  * for registration and re-auth, to the staff member), and are consumed on first use.
  */
-const CHALLENGE_COOKIE = "__Host-wa";
+const CHALLENGE_COOKIE = hostCookie("wa");
 const CHALLENGE_SECONDS = 300;
 const CHALLENGE_AAD = "staff:webauthn:challenge";
 export const MAX_KEYS = 10;
@@ -44,7 +45,7 @@ export function keysRequiredFor(keyCount: number) {
 
 async function remember(pending: Omit<Pending, "e">) {
   const value = encryptText(JSON.stringify({ ...pending, e: Date.now() + CHALLENGE_SECONDS * 1000 }), CHALLENGE_AAD);
-  (await cookies()).set(CHALLENGE_COOKIE, value, { httpOnly: true, secure: true, sameSite: "strict", path: "/", maxAge: CHALLENGE_SECONDS });
+  (await cookies()).set(CHALLENGE_COOKIE, value, { httpOnly: true, secure: SECURE_COOKIES, sameSite: "strict", path: "/", maxAge: CHALLENGE_SECONDS });
 }
 
 /** Reads and deletes the pending challenge: each one can be tried once. */

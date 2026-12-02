@@ -4,12 +4,13 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { createStaffSession, endStaffSession, recentlyReauthenticated, resolveStaffSession } from "@/server/staff-auth";
 import { can, type Capability } from "./permissions";
+import { hostCookie, SECURE_COOKIES } from "@kurotrace/core/cookies";
 
 /**
  * Strict cookie: never sent on any cross-site request, including top-level links.
  * The admin is only ever opened directly, so nothing legitimate needs it cross-site.
  */
-const COOKIE = "__Host-staff";
+const COOKIE = hostCookie("staff");
 
 /** The proxy has already checked the global allow-list and passes the client IP on. */
 export async function staffIp(): Promise<string> {
@@ -34,7 +35,7 @@ export async function requireRecentAuth(next: string, capability?: Capability) {
 
 export async function startStaffSession(staffId: string) {
   const token = await createStaffSession(staffId, await staffIp(), (await headers()).get("user-agent"));
-  (await cookies()).set(COOKIE, token, { httpOnly: true, secure: true, sameSite: "strict", path: "/" }); // session cookie: gone when the browser closes
+  (await cookies()).set(COOKIE, token, { httpOnly: true, secure: SECURE_COOKIES, sameSite: "strict", path: "/" }); // session cookie: gone when the browser closes
 }
 
 export async function endCurrentStaffSession() {

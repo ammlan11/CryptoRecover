@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./crypto": "./src/crypto.ts",
+    "./cookies": "./src/cookies.ts",
     "./password": "./src/password.ts",
     "./breach": "./src/breach.ts",
     "./tokens": "./src/tokens.ts",

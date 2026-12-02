@@ -4,8 +4,9 @@
  * even after they click around. No third-party scripts involved.
  */
 import { z } from "zod";
+import { hostCookie } from "@kurotrace/core/cookies";
 
-export const ATTRIBUTION_COOKIE = "__Host-attr";
+export const ATTRIBUTION_COOKIE = hostCookie("attr");
 export const ATTRIBUTION_PARAMS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid", "fbclid"] as const;
 
 const field = z.string().trim().max(255).optional();
