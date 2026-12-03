@@ -10,8 +10,14 @@ import { visitorCountry } from "@/lib/visitor-country";
  * no site navigation. Not indexed: it's an ad destination.
  */
 export const metadata: Metadata = {
-  title: "Crypto Scam Study: how did the scam reach you?",
-  description: "Add your experience to the Kuro Trace Crypto Scam Study. Investigators use every answer to map how crypto scams find people. Free and confidential. We never offer recovery.",
+  title: "Crypto Scam Study | Kuro Trace",
+  description: "Help researchers map how crypto scams reach people. One-minute survey, free and confidential. We never offer recovery.",
+  // Meta builds the ad's link preview from these. Keep them neutral (docs/CAMPAIGNS.md).
+  openGraph: {
+    title: "Crypto Scam Study: help map how scams reach people",
+    description: "A one-minute survey for anyone who has seen a crypto scam. Free and confidential. We never offer recovery.",
+    url: "/study",
+  },
   robots: { index: false, follow: false },
 };
 
