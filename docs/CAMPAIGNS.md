@@ -42,6 +42,27 @@ The report starts pre-filled with a description and loss band built from the ans
 Ad text must not assert or imply the viewer's personal attributes or finances: "Report a crypto
 scam" is fine, "Have you been scammed?" or "Lost crypto?" is not. The pages never promise recovery.
 
+`/check` and `/study` reach people who may have lost money or been offered "recovery", which is
+where Meta is strictest, and it treats recovery-scam themes with extra suspicion.
+
+- Questions such as "Offered your crypto back?" or "Lost money to a scam?" are fine **on the
+  page**, never in the ad: not the primary text, headline, description, image text or video.
+- The link preview (Open Graph title and description) counts as ad text, so both pages set
+  neutral ones in `metadata.openGraph`.
+- Run each page as its **own ad set** (ideally its own campaign), separate from the main
+  campaign, so a rejection or account flag on one doesn't hold up the others.
+
+### Approved ad copy
+
+| | `/check` | `/study` |
+|---|---|---|
+| Primary text | Crypto "recovery" offers are one of the most reported scams. Check any offer free in 60 seconds. We never offer recovery. | Researchers are mapping how crypto scams reach people. Add what you've seen in a one-minute survey. Free, confidential, and we never offer recovery. |
+| Headline | Check a recovery offer, free | Join the Crypto Scam Study |
+| CTA button | Learn more | Learn more |
+
+"One of the most reported" is a factual claim. Keep a source for it (for example a regulator or
+police warning about recovery scams), or use "a well-known scam" instead if the reviewer asks.
+
 
 ## Two steps to the lead
 

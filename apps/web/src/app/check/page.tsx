@@ -10,9 +10,16 @@ import { visitorCountry } from "@/lib/visitor-country";
  * no site navigation. Not indexed: it's an ad destination, the scam guides carry the SEO.
  */
 export const metadata: Metadata = {
-  title: "Recovery Offer Check: check the offer before you pay",
-  description: "Six quick questions show how closely a crypto recovery offer matches the recovery scams reported to Kuro Trace. Free. We never offer recovery.",
+  title: "Check a recovery offer, free | Kuro Trace",
+  description: "Crypto “recovery” offers are a well-known scam. Check any offer free in about 60 seconds. We never offer recovery.",
   robots: { index: false, follow: false },
+  // Meta builds the ad's link preview from these. Keep them neutral: never say or hint that
+  // the reader lost money or was scammed (docs/CAMPAIGNS.md, "Wording rules for the ads").
+  openGraph: {
+    title: "Check a recovery offer, free",
+    description: "Crypto “recovery” offers are a well-known scam. Check any offer free in about 60 seconds. We never offer recovery.",
+    url: "/check",
+  },
 };
 
 const LINES = [
